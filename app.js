@@ -485,17 +485,6 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
   // Zero-layout-thrash centering once at startup
   gsap.set('.fruit-slot, .wheel-deco-item', { xPercent: -50, yPercent: -50 });
 
-  // Track visibility via ScrollTrigger without per-frame DOM reads
-  let wheelVisible = true;
-  ScrollTrigger.create({
-    trigger: '#wheel-showcase',
-    start: 'top bottom',
-    end: 'bottom top',
-    onToggle: (self) => {
-      wheelVisible = self.isActive;
-    },
-  });
-
   // Opening burst factor for Flavor 01 (0 -> 1 on load)
   const introState = { burst: 0, spinOffset: -Math.PI * 2 };
 
@@ -559,7 +548,8 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
       else bgLayers[i].style.opacity = '0';
     }
 
-    // Check if wheel section is visible in viewport (tracked by ScrollTrigger, zero DOM reads)
+    // Wheel stays visible across ALL 6 pinned flavors + unpin exit (zero premature cutoff!)
+    const wheelVisible = !wheelScrollTrigger || window.scrollY <= wheelScrollTrigger.end + winH;
     const wheelRadius = 6.3;
     const anglePerStep = 0.96; // ~55 deg per flavor along the bottom circular arc
 
@@ -1042,11 +1032,13 @@ async function boot() {
       ease: 'power4.inOut',
       onComplete: () => {
         preloader.style.display = 'none';
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
         if (stage0Entrance) stage0Entrance.play();
       },
     });
   } else {
     if (preloader) preloader.style.display = 'none';
+    if (window.ScrollTrigger) window.ScrollTrigger.refresh();
     if (stage0Entrance) stage0Entrance.play();
   }
 }
