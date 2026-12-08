@@ -35,6 +35,7 @@
 
       <div class="hud-right">
         <a href="#lineup-scroll" class="hud-link">All 6 Cans</a>
+        <a href="#can-pour-section" class="hud-link">Pour</a>
         <a href="#pack-builder" class="hud-link">12-Pack</a>
         <button id="open-cart-btn" class="hud-cart-btn" type="button">
           <span>Box</span>
@@ -89,28 +90,42 @@
         </div>
       </section>
 
-      <!-- SECTION 7: 120FPS GPU IMAGE-BASED LINEUP & POUR REVEAL -->
+      <!-- SECTION 7: 120FPS LINEUP FAN-OUT -->
       <section id="lineup-scroll" class="lineup-section">
         <div class="lineup-sticky" id="lineup-sticky">
           <div class="lineup-header">
-            <span class="lineup-kicker">120FPS LINEUP & POUR SEQUENCE</span>
-            <h2 class="lineup-title">Six bold tins. One cold pour.</h2>
+            <span class="lineup-kicker">THE COMPLETE COLLECTION</span>
+            <h2 class="lineup-title">Six bold tins.</h2>
           </div>
 
           <div class="lineup-cans-stage" id="lineup-cans-stage"></div>
+        </div>
+      </section>
 
-          <div class="pour-reveal-layer" id="pour-reveal-layer">
-            <img
-              src="./assets/images/craft-pour-hero.jpg"
-              alt="SOLIS Sparkling Craft Soda Pour"
-              class="pour-reveal-img"
-              id="pour-reveal-img"
-              decoding="async"
-            />
-            <div class="pour-reveal-scrim"></div>
-            <div class="pour-reveal-copy">
-              <span class="lineup-kicker">5.0 VOLUMES MICRO-CARBONATION</span>
-              <h3>Cold-pressed fruit.<br />Zero shortcuts.</h3>
+      <!-- SECTION 8: SCROLL-DRIVEN CAN-TO-GLASS POUR ANIMATION -->
+      <section id="can-pour-section" class="pour-section">
+        <div class="pour-sticky" id="pour-sticky">
+          <canvas id="pour-canvas" class="pour-canvas" aria-hidden="true"></canvas>
+
+          <div class="pour-ui-overlay">
+            <div class="pour-copy-col">
+              <span class="lineup-kicker">SCROLL TO POUR FROM THE CAN</span>
+              <h2 class="pour-headline">Poured straight<br />from cold steel.</h2>
+              <p class="pour-sub">
+                Keep scrolling to tilt the tin and fill the crystal tumbler over clear ice — with live 5.0-volume carbonation.
+              </p>
+
+              <div class="pour-flavor-pills" id="pour-flavor-pills" aria-label="Choose flavor to pour"></div>
+            </div>
+
+            <div class="pour-meter-hud">
+              <div class="pour-meter-row">
+                <span>CAN POUR</span>
+                <strong id="pour-ml-label">0 / 330 ML</strong>
+              </div>
+              <div class="pour-meter-track">
+                <div class="pour-meter-fill" id="pour-meter-fill"></div>
+              </div>
             </div>
           </div>
         </div>

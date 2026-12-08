@@ -527,39 +527,134 @@ img {
 .can-face-front { transform: translateZ(3px); }
 .can-face-back { transform: rotateY(180deg) translateZ(3px); }
 
-.pour-reveal-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  clip-path: inset(50% 50% 50% 50% round 32px);
-  will-change: clip-path;
+/* SECTION 8: SCROLL-DRIVEN CAN-TO-GLASS POUR */
+.pour-section {
+  position: relative;
+  z-index: 12;
+  background: #09090d;
+  color: #ffffff;
 }
 
-.pour-reveal-img {
+.pour-sticky {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 640px;
+  overflow: hidden;
+  background: radial-gradient(circle at 58% 58%, #1d1310 0%, #08080b 72%);
+}
+
+.pour-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transform: scale(1.12);
-  will-change: transform;
+  display: block;
+  z-index: 1;
 }
 
-.pour-reveal-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(10, 10, 14, 0.55) 0%, rgba(10, 10, 14, 0.28) 50%, rgba(10, 10, 14, 0.85) 100%);
+.pour-ui-overlay {
+  position: relative;
+  z-index: 4;
+  height: 100%;
+  padding: 94px clamp(24px, 5vw, 72px) 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
 }
 
-.pour-reveal-copy {
-  position: absolute;
-  left: clamp(24px, 5vw, 72px);
-  bottom: clamp(32px, 6vh, 72px);
-  z-index: 2;
+.pour-copy-col {
+  max-width: 440px;
+  pointer-events: auto;
 }
 
-.pour-reveal-copy h3 {
+.pour-headline {
   font-weight: 800;
-  font-size: clamp(2.4rem, 5.2vw, 4.4rem);
-  line-height: 0.96;
+  font-size: clamp(2.2rem, 4.4vw, 3.8rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+}
+
+.pour-sub {
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 20px;
+}
+
+.pour-flavor-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pour-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.pour-pill-btn .swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.pour-pill-btn.is-active,
+.pour-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.pour-meter-hud {
+  max-width: 320px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(12, 12, 17, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pour-meter-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 8px;
+}
+
+.pour-meter-row strong {
+  color: #ffffff;
+}
+
+.pour-meter-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.pour-meter-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #ff6b35, #fbbf24);
+  will-change: transform;
 }
 
 /* SECTION 8: 12-PACK BUILDER */
