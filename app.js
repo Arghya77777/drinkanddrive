@@ -6,8 +6,7 @@ const PACK_CAPACITY = 12;
 const state = {
   activeStageIdx: 0,
   wheelProgress: 0,
-  pourFlavorIdx: 0,
-  pourProgress: 0,
+  splashIdx: 3, // Start on Spiced Mango Chili ("Bursting with fresh mango.")
   packCounts: Object.fromEntries(VARIANTS.map((v) => [v.id, 0])),
   cart: [],
 };
@@ -43,11 +42,6 @@ function preloadAllAssets() {
   VARIANTS.forEach((v) => {
     urls.push(v.canImage, v.canBackImage, v.propImage, v.propBlurImage);
   });
-  urls.push(
-    './assets/pour-hd/pour-empty.jpg',
-    './assets/pour-hd/pour-full.jpg',
-    './assets/pour-hd/pour-stream.png'
-  );
 
   const bar = document.getElementById('preloader-bar');
   let done = 0;
@@ -685,8 +679,8 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
     );
   });
 
-  // SECTION 8: 120fps Scroll-Driven Can-to-Glass Pour Animation
-  initCanPourEngine(gsap, ScrollTrigger);
+  // SECTION 8: 120fps 3D Liquid Crown Splash & Can Plunge
+  initSplashSection(gsap, ScrollTrigger);
 
   // Return opening entrance timeline for Flavor 01
   const stage0Entrance = gsap.timeline({ paused: true });
@@ -699,76 +693,348 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
 }
 
 // ------------------------------------------------------------
-// 4B. 120FPS PURE-GPU PHOTOREALISTIC CAN-TO-GLASS POUR TIMELINE
+// 4B. 120FPS THREE.JS 3D LIQUID CROWN SPLASH + CAN PLUNGE
 // ------------------------------------------------------------
-function initCanPourEngine(gsap) {
-  const canWrap = document.getElementById('pour-can-wrap');
-  const fullImg = document.getElementById('pour-full-img');
-  const streamImg = document.getElementById('pour-stream-img');
-  const mlLabel = document.getElementById('pour-ml-label');
-  const meterFill = document.getElementById('pour-meter-fill');
-  if (!canWrap || !fullImg || !streamImg) return;
+function buildLiquidCrownGeometry() {
+  const uSegs = 120;
+  const vSegs = 40; // 0..22 outer wall, 22..26 rounded lip, 26..40 inner bowl
+  const positions = [];
+  const indices = [];
+  const crownTips = [];
 
-  // Pivot top-left aluminum lip right at stream origin (xPercent: -28, yPercent: -5)
-  gsap.set(canWrap, { xPercent: -28, yPercent: -5 });
+  const getSpike = (theta) => {
+    const raw = 0.5 + 0.5 * Math.cos(13 * theta + 0.35 * Math.sin(5 * theta));
+    return Math.pow(raw, 1.65);
+  };
 
-  const pourTl = gsap.timeline({
-    scrollTrigger: {
-      trigger: '#can-pour-section',
-      start: 'top top',
-      end: '+=180%',
-      pin: true,
-      scrub: true,
-      onUpdate: (self) => {
-        const fillPct = Math.min(1, Math.max(0, (self.progress - 0.16) / 0.68));
-        if (mlLabel) mlLabel.textContent = `${Math.round(fillPct * 330)} / 330 ML`;
-        if (meterFill) meterFill.style.transform = `scaleX(${fillPct.toFixed(4)})`;
-      },
+  for (let iv = 0; iv <= vSegs; iv++) {
+    const t = iv / vSegs; // 0..1
+    for (let iu = 0; iu <= uSegs; iu++) {
+      const u = (iu / uSegs) * Math.PI * 2;
+      const sp = getSpike(u);
+      const asym = 0.12 * Math.sin(3 * u + 0.8);
+
+      let r = 1.0;
+      let y = 0.0;
+
+      if (t <= 0.62) {
+        // Outer flared goblet wall: wide base -> narrow waist -> wide dramatic rim
+        const p = t / 0.62;
+        const waist = 1.42 + 0.98 * Math.pow(1 - p, 2.2) + 2.45 * Math.pow(p, 1.85);
+        const rimWaveY = Math.pow(p, 2.2) * (0.78 * sp + asym);
+        r = waist + Math.pow(p, 2.4) * (0.28 * sp);
+        y = -2.25 + p * 3.05 + rimWaveY;
+      } else if (t <= 0.72) {
+        // Rounded thick liquid rim lip
+        const p = (t - 0.62) / 0.10;
+        const ang = p * Math.PI;
+        const rimR = 3.87 + 0.28 * sp;
+        const rimY = 0.80 + 0.78 * sp + asym;
+        const lipThickness = 0.14;
+        r = rimR - lipThickness * (1 - Math.cos(ang));
+        y = rimY + lipThickness * Math.sin(ang);
+      } else {
+        // Inner curved liquid bowl descending around submerged can
+        const p = (t - 0.72) / 0.28;
+        const rimR = 3.87 + 0.28 * sp - 0.28;
+        const rimY = 0.80 + 0.78 * sp + asym;
+        r = rimR * (1 - p * 0.78);
+        y = rimY * (1 - p) - 1.15 * Math.pow(p, 0.85);
+      }
+
+      positions.push(Math.cos(u) * r, y, Math.sin(u) * r);
+    }
+  }
+
+  const rowStride = uSegs + 1;
+  for (let iv = 0; iv < vSegs; iv++) {
+    for (let iu = 0; iu < uSegs; iu++) {
+      const a = iv * rowStride + iu;
+      const b = a + 1;
+      const c = a + rowStride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  // Exact peak tip positions for 13 glossy crown droplets
+  for (let k = 0; k < 13; k++) {
+    const theta = (k / 13) * Math.PI * 2;
+    const sp = getSpike(theta);
+    const asym = 0.12 * Math.sin(3 * theta + 0.8);
+    const r = 3.87 + 0.28 * sp - 0.06;
+    const y = 0.80 + 0.78 * sp + asym + 0.16;
+    crownTips.push({ x: Math.cos(theta) * r, y, z: Math.sin(theta) * r, theta });
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return { geo, crownTips };
+}
+
+function initSplashSection(gsap, ScrollTrigger) {
+  const canvas = document.getElementById('splash-3d-canvas');
+  const pillBar = document.getElementById('splash-pill-bar');
+  const bgEl = document.getElementById('splash-bg');
+  const headlineEl = document.getElementById('splash-headline');
+  const subEl = document.getElementById('splash-sub');
+  if (!canvas || !pillBar) return;
+
+  // Render bottom pill selector for all 6 flavors
+  pillBar.innerHTML = '';
+  VARIANTS.forEach((v, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `splash-pill-btn${idx === state.splashIdx ? ' is-active' : ''}`;
+    btn.textContent = v.name;
+    btn.addEventListener('click', () => selectSplashFlavor(idx));
+    pillBar.appendChild(btn);
+  });
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const envTex = createStudioEnvironment(renderer);
+
+  const scene = new THREE.Scene();
+  scene.environment = envTex;
+
+  const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 60);
+  camera.position.set(0, 1.35, 10.6);
+  camera.lookAt(0, -0.35, 0);
+
+  window.addEventListener('resize', () => {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+
+  // Studio 3-point lighting for thick glossy liquid crown + metallic can
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+  keyLight.position.set(4, 8, 7);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0xffe0b2, 2.2);
+  rimLight.position.set(-6, 5, -5);
+  scene.add(rimLight);
+
+  const fillLight = new THREE.AmbientLight(0xffffff, 0.72);
+  scene.add(fillLight);
+
+  // Glossy liquid material (MeshPhysicalMaterial clearcoat = thick juice/soda shine)
+  const activeV = VARIANTS[state.splashIdx];
+  const liquidMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(activeV.liquidColor),
+    roughness: 0.16,
+    metalness: 0.04,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    envMap: envTex,
+    envMapIntensity: 1.25,
+    side: THREE.DoubleSide,
+  });
+
+  // Build 3D Crown Splash Group
+  const splashGroup = new THREE.Group();
+  const { geo: crownGeo, crownTips } = buildLiquidCrownGeometry();
+  const crownMesh = new THREE.Mesh(crownGeo, liquidMat);
+  splashGroup.add(crownMesh);
+
+  // Add glossy liquid floor pool beneath crown so base blends cleanly
+  const poolGeo = new THREE.CylinderGeometry(8.5, 8.5, 0.2, 64);
+  const poolMesh = new THREE.Mesh(poolGeo, liquidMat);
+  poolMesh.position.y = -2.35;
+  splashGroup.add(poolMesh);
+
+  // Add rounded crown tip beads + 22 airborne flying droplets
+  const beadGeo = new THREE.SphereGeometry(0.145, 18, 14);
+  crownTips.forEach((pt) => {
+    const bead = new THREE.Mesh(beadGeo, liquidMat);
+    bead.position.set(pt.x, pt.y, pt.z);
+    bead.scale.set(0.92, 1.25, 0.92);
+    splashGroup.add(bead);
+  });
+
+  const airDroplets = [];
+  for (let i = 0; i < 22; i++) {
+    const theta = (i / 22) * Math.PI * 2 + (i % 3) * 0.2;
+    const drop = new THREE.Mesh(beadGeo, liquidMat);
+    const sz = 0.45 + (i % 4) * 0.25;
+    drop.scale.setScalar(sz);
+    const baseR = 3.9 + (i % 3) * 0.65;
+    const baseY = 1.45 + (i % 5) * 0.42;
+    drop.userData = { theta, baseR, baseY };
+    splashGroup.add(drop);
+    airDroplets.push(drop);
+  }
+
+  scene.add(splashGroup);
+
+  // Build 6 3D SOLIS Aluminum Cans (swap visibility cleanly on flavor change)
+  const sharedGeos = buildAluminumCanGeometry();
+  const aluminumMat = new THREE.MeshStandardMaterial({
+    color: 0xdce2ea,
+    metalness: 0.94,
+    roughness: 0.19,
+    envMap: envTex,
+    envMapIntensity: 1.25,
+  });
+
+  const canAnchor = new THREE.Group();
+  const splashCans = VARIANTS.map((v, idx) => {
+    const g = new THREE.Group();
+    const labelTex = createCylindricalLabelTexture(v.canImage, v.canBackImage, maxAniso);
+    const labelMat = new THREE.MeshStandardMaterial({
+      map: labelTex,
+      metalness: 0.28,
+      roughness: 0.34,
+      envMap: envTex,
+      envMapIntensity: 0.75,
+    });
+    const body = new THREE.Mesh(sharedGeos.bodyGeo, labelMat);
+    body.rotation.y = -Math.PI * 0.5;
+    g.add(body);
+    g.add(new THREE.Mesh(sharedGeos.topGeo, aluminumMat));
+    g.add(new THREE.Mesh(sharedGeos.botGeo, aluminumMat));
+    const tab = new THREE.Mesh(sharedGeos.tabGeo, aluminumMat);
+    tab.position.set(0, 1.59, 0.08);
+    tab.scale.set(0.95, 1, 1.35);
+    g.add(tab);
+
+    g.scale.setScalar(1.18);
+    g.visible = idx === state.splashIdx;
+    canAnchor.add(g);
+    return g;
+  });
+  scene.add(canAnchor);
+
+  const splashState = {
+    scrollProgress: 0,
+    burstOverride: 0, // 0..1 when clicking pill/arrows
+  };
+
+  function updateSplashUI(idx) {
+    const v = VARIANTS[idx];
+    if (bgEl) {
+      bgEl.style.background = `radial-gradient(circle at 50% 42%, ${v.splashBgCenter} 0%, ${v.splashBgEdge} 100%)`;
+    }
+    if (headlineEl) headlineEl.innerHTML = v.splashHeadline;
+    if (subEl) subEl.textContent = v.splashCopy;
+
+    pillBar.querySelectorAll('.splash-pill-btn').forEach((b, i) => {
+      b.classList.toggle('is-active', i === idx);
+    });
+    splashCans.forEach((c, i) => {
+      c.visible = i === idx;
+    });
+    liquidMat.color.set(v.liquidColor);
+  }
+
+  function selectSplashFlavor(idx) {
+    const nextIdx = (idx + VARIANTS.length) % VARIANTS.length;
+    state.splashIdx = nextIdx;
+    updateSplashUI(nextIdx);
+
+    // Trigger snappy splash bounce & text slide
+    gsap.fromTo(
+      '#splash-text-block > *',
+      { y: 18, opacity: 0.25 },
+      { y: 0, opacity: 1, stagger: 0.05, duration: 0.45, ease: 'power3.out' }
+    );
+    gsap.fromTo(
+      splashState,
+      { burstOverride: -0.65 },
+      { burstOverride: 0, duration: 0.75, ease: 'elastic.out(1, 0.55)' }
+    );
+  }
+
+  document.getElementById('splash-prev-btn')?.addEventListener('click', () => {
+    selectSplashFlavor(state.splashIdx - 1);
+  });
+  document.getElementById('splash-next-btn')?.addEventListener('click', () => {
+    selectSplashFlavor(state.splashIdx + 1);
+  });
+
+  updateSplashUI(state.splashIdx);
+
+  const splashST = ScrollTrigger.create({
+    trigger: '#splash-section',
+    start: 'top top',
+    end: '+=160%',
+    pin: true,
+    scrub: true,
+    onUpdate: (self) => {
+      splashState.scrollProgress = self.progress;
     },
   });
 
-  // 0.00 -> 0.16: Tall 330ml SOLIS can glides in from right and tilts to pour lip
-  pourTl.fromTo(
-    canWrap,
-    { x: '20vw', y: '8vh', rotation: -6 },
-    { x: 0, y: 0, rotation: -106, duration: 0.16, ease: 'power2.inOut' },
-    0
+  // 120fps render loop (only runs while #splash-section is near/in viewport!)
+  let mouseX = 0;
+  let mouseY = 0;
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    },
+    { passive: true }
   );
 
-  // 0.13 -> 0.21: Sparkling stream extends from can opening down into crystal glass
-  pourTl.fromTo(
-    streamImg,
-    { clipPath: 'inset(37% 0% 63% 0%)' },
-    { clipPath: 'inset(37% 0% 47% 0%)', duration: 0.08, ease: 'none' },
-    0.13
-  );
+  gsap.ticker.add(() => {
+    const sy = window.scrollY;
+    const winH = window.innerHeight;
+    if (sy < splashST.start - winH - 40 || sy > splashST.end + winH + 40) return;
 
-  // 0.16 -> 0.84: Can tilts slightly steeper while real amber soda rises in the glass
-  pourTl.to(
-    canWrap,
-    { rotation: -112, duration: 0.68, ease: 'none' },
-    0.16
-  );
-  pourTl.fromTo(
-    fullImg,
-    { clipPath: 'inset(86% 0% 0% 0%)' },
-    { clipPath: 'inset(55% 0% 0% 0%)', duration: 0.68, ease: 'power1.out' },
-    0.16
-  );
+    const p = splashState.scrollProgress;
+    // Eruption curve: starts calm pool at p=0, plunges can p=0..0.3, erupts crown p=0.2..0.85
+    const plunge = Math.min(1, p / 0.3);
+    const eruptRaw = Math.max(0, Math.min(1, (p - 0.18) / 0.65));
+    const erupt = Math.max(0.14, 1 - Math.pow(1 - eruptRaw, 2.5) + splashState.burstOverride * 0.45);
 
-  // 0.80 -> 0.88: Stream tapers off cleanly into glass
-  pourTl.to(
-    streamImg,
-    { clipPath: 'inset(53% 0% 47% 0%)', duration: 0.08, ease: 'none' },
-    0.8
-  );
+    // 3D Liquid Crown scale & rotation
+    const crownSY = 0.18 + 0.92 * erupt;
+    const crownSXZ = 0.55 + 0.48 * erupt;
+    splashGroup.scale.set(crownSXZ, crownSY, crownSXZ);
+    splashGroup.position.y = -0.35 + (1 - crownSY) * -0.9;
+    splashGroup.rotation.y = p * 0.9 + mouseX * 0.14;
 
-  // 0.84 -> 1.00: Can settles back upright beside the full glowing crystal tumbler
-  pourTl.to(
-    canWrap,
-    { x: '20vw', y: '8vh', rotation: -8, duration: 0.16, ease: 'power2.out' },
-    0.84
-  );
+    // Airborne droplets expand outward from splash
+    for (let i = 0; i < airDroplets.length; i++) {
+      const d = airDroplets[i];
+      const u = d.userData;
+      const spread = 0.4 + 0.6 * erupt;
+      d.position.set(
+        Math.cos(u.theta) * u.baseR * spread,
+        u.baseY * (0.25 + 0.75 * erupt),
+        Math.sin(u.theta) * u.baseR * spread
+      );
+      d.visible = erupt > 0.32;
+    }
+
+    // 3D SOLIS Can plunges down into liquid and rises cleanly above splash lip
+    const canY =
+      p < 0.3
+        ? 3.2 * (1 - plunge) - 0.55 * plunge
+        : -0.55 + 0.72 * Math.min(1, (p - 0.3) / 0.55);
+    canAnchor.position.set(mouseX * 0.18, canY + splashState.burstOverride * 0.7, 0.15);
+    canAnchor.rotation.z = -0.14 + p * 0.08;
+    canAnchor.rotation.y = (1 - plunge) * -Math.PI + eruptRaw * Math.PI * 2 + mouseX * 0.25;
+    canAnchor.rotation.x = mouseY * 0.12;
+
+    renderer.render(scene, camera);
+  });
 }
 
 // ------------------------------------------------------------

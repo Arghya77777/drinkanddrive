@@ -35,7 +35,7 @@
 
       <div class="hud-right">
         <a href="#lineup-scroll" class="hud-link">All 6 Cans</a>
-        <a href="#can-pour-section" class="hud-link">Pour</a>
+        <a href="#splash-section" class="hud-link">Splash</a>
         <a href="#pack-builder" class="hud-link">12-Pack</a>
         <button id="open-cart-btn" class="hud-cart-btn" type="button">
           <span>Box</span>
@@ -102,36 +102,29 @@
         </div>
       </section>
 
-      <!-- SECTION 8: PHOTOREALISTIC 120FPS GPU CAN-TO-GLASS POUR -->
-      <section id="can-pour-section" class="pour-section">
-        <div class="pour-sticky" id="pour-sticky">
-          <div class="pour-stage-frame" aria-hidden="true">
-            <img src="./assets/pour-hd/pour-empty.jpg" alt="" class="pour-layer pour-empty-img" />
-            <img src="./assets/pour-hd/pour-full.jpg" alt="" class="pour-layer pour-full-img" id="pour-full-img" />
-            <img src="./assets/pour-hd/pour-stream.png" alt="" class="pour-layer pour-stream-img" id="pour-stream-img" />
-            <div class="pour-can-wrap" id="pour-can-wrap">
-              <img src="./assets/cans/blood-orange-yuzu.png" alt="SOLIS Blood Orange Yuzu Can" class="pour-can-img" />
-            </div>
-          </div>
+      <!-- SECTION 8: 120FPS 3D LIQUID CROWN SPLASH SHOWCASE -->
+      <section id="splash-section" class="splash-section">
+        <div class="splash-sticky" id="splash-sticky">
+          <div class="splash-bg" id="splash-bg"></div>
 
-          <div class="pour-ui-overlay">
-            <div class="pour-copy-col">
-              <span class="lineup-kicker">BLOOD ORANGE YUZU • 330ML</span>
-              <h2 class="pour-headline">Poured straight<br />from cold steel.</h2>
-              <p class="pour-sub">
-                Scroll smoothly to tilt the condensation-chilled tin and pour sparkling Sicilian citrus over hand-cut crystal ice.
+          <canvas id="splash-3d-canvas" class="splash-3d-canvas" aria-hidden="true"></canvas>
+
+          <div class="splash-ui-overlay">
+            <div class="splash-text-block" id="splash-text-block">
+              <h2 class="splash-headline" id="splash-headline">Bursting with<br />fresh mango.</h2>
+              <p class="splash-sub" id="splash-sub">
+                Hand-picked Alphonso mangoes &amp; toasted guajillo chili, carbonated to 5.0 crisp volumes.
               </p>
             </div>
 
-            <div class="pour-meter-hud">
-              <div class="pour-meter-row">
-                <span>CAN POUR</span>
-                <strong id="pour-ml-label">0 / 330 ML</strong>
-              </div>
-              <div class="pour-meter-track">
-                <div class="pour-meter-fill" id="pour-meter-fill"></div>
-              </div>
-            </div>
+            <button id="splash-prev-btn" class="splash-arrow-btn splash-arrow-left" type="button" aria-label="Previous splash flavor">
+              ‹
+            </button>
+            <button id="splash-next-btn" class="splash-arrow-btn splash-arrow-right" type="button" aria-label="Next splash flavor">
+              ›
+            </button>
+
+            <div class="splash-pill-bar" id="splash-pill-bar" role="tablist" aria-label="Splash Flavor Selector"></div>
           </div>
         </div>
       </section>
