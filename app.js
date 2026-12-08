@@ -696,16 +696,15 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
 // 4B. 120FPS THREE.JS 3D LIQUID CROWN SPLASH + CAN PLUNGE
 // ------------------------------------------------------------
 function buildDropletGeometry() {
-  const geo = new THREE.SphereGeometry(0.145, 20, 16);
+  const geo = new THREE.SphereGeometry(0.072, 20, 16);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    // Classic high-speed liquid teardrop silhouette: fuller rounded tip, subtly tapered tail
-    const normY = y / 0.145; // -1..1
-    const taper = normY < 0 ? 1.0 - 0.32 * (-normY) : 1.0 + 0.08 * (1 - normY);
-    pos.setXYZ(i, x * taper, y * 1.32, z * taper);
+    const normY = y / 0.072; // -1..1
+    const taper = normY < 0 ? 1.0 - 0.34 * (-normY) : 1.0 + 0.06 * (1 - normY);
+    pos.setXYZ(i, x * taper, y * 1.28, z * taper);
   }
   geo.computeVertexNormals();
   return geo;
@@ -714,8 +713,8 @@ function buildDropletGeometry() {
 function createLiquidStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  // Warm golden-amber studio cyclorama midtone prevents muddy black clearcoat reflections
-  envScene.background = new THREE.Color(0x9a6234);
+  // Deep neutral studio void so rich Cherry/Mango/Berry/Blueberry hues never turn orange or pastel
+  envScene.background = new THREE.Color(0x0d0d12);
 
   const softMat = (hex, intensity) =>
     new THREE.MeshBasicMaterial({
@@ -723,36 +722,30 @@ function createLiquidStudioEnvironment(renderer) {
       side: THREE.DoubleSide,
     });
 
-  // Large overhead creamy softbox (broad top highlight on crown lip & ripples)
-  const topScrim = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), softMat(0xfffaf0, 2.7));
-  topScrim.position.set(0, 13, 3);
-  topScrim.lookAt(0, 0, 0);
-  envScene.add(topScrim);
+  // Narrow curved overhead-back specular ribbon (sleek studio rim along curved crown lips)
+  const overheadRibbon = new THREE.Mesh(new THREE.PlaneGeometry(18, 3.2), softMat(0xffffff, 2.2));
+  overheadRibbon.position.set(0, 11, -3);
+  overheadRibbon.lookAt(0, 0, 0);
+  envScene.add(overheadRibbon);
 
-  // Left & right studio kicker strips (crisp wet edge highlights on every tendril & drop)
-  const leftKicker = new THREE.Mesh(new THREE.PlaneGeometry(10, 24), softMat(0xffffff, 3.4));
-  leftKicker.position.set(-11, 2.5, 6);
-  leftKicker.lookAt(0, 0, 0);
-  envScene.add(leftKicker);
+  // Thin tall left & right edge kickers (sharp grazing wet highlights without flooding flat surfaces)
+  const leftStrip = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 20), softMat(0xffffff, 2.4));
+  leftStrip.position.set(-11, 3.5, 4);
+  leftStrip.lookAt(0, 0, 0);
+  envScene.add(leftStrip);
 
-  const rightKicker = new THREE.Mesh(new THREE.PlaneGeometry(10, 24), softMat(0xffe7c7, 2.6));
-  rightKicker.position.set(11, 1.5, 5);
-  rightKicker.lookAt(0, 0, 0);
-  envScene.add(rightKicker);
+  const rightStrip = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 20), softMat(0xf4f4f8, 1.9));
+  rightStrip.position.set(11, 2.5, 3);
+  rightStrip.lookAt(0, 0, 0);
+  envScene.add(rightStrip);
 
-  // Backlight silhouette rim strip (creates bright glowing edge through backlit liquid walls)
-  const backRim = new THREE.Mesh(new THREE.PlaneGeometry(26, 14), softMat(0xfff3db, 2.9));
-  backRim.position.set(0, 3.5, -12);
-  backRim.lookAt(0, 0, 0);
-  envScene.add(backRim);
+  // Soft overhead-front key fill card
+  const keyFill = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), softMat(0xffffff, 1.35));
+  keyFill.position.set(4, 9, 8);
+  keyFill.lookAt(0, 0, 0);
+  envScene.add(keyFill);
 
-  // Warm lower bounce card
-  const lowerBounce = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), softMat(0xe09548, 1.45));
-  lowerBounce.position.set(0, -10, 0);
-  lowerBounce.lookAt(0, 0, 0);
-  envScene.add(lowerBounce);
-
-  const envTex = pmrem.fromScene(envScene, 0.03).texture;
+  const envTex = pmrem.fromScene(envScene, 0.04).texture;
   pmrem.dispose();
   return envTex;
 }
@@ -761,31 +754,24 @@ function createSplashTextures(maxAniso) {
   const size = 512;
   const PI2 = Math.PI * 2;
 
-  // 1. Seamless procedural fluid wave & vertical striation normalMap (periodic in u)
+  // 1. Silky vertical liquid flow normalMap (zero artificial horizontal zigzags)
   const heightGrid = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
     const v = y / size;
-    const crownMask = Math.exp(-Math.pow((v - 0.52) / 0.34, 2));
+    const sheetFade = Math.sin(Math.min(1, v / 0.72) * Math.PI);
     for (let x = 0; x < size; x++) {
       const u = x / size;
-      // Vertical flow ridges stretching up toward the crown spikes
-      const flowRidges =
-        Math.sin(PI2 * 14 * u + 1.8 * Math.sin(PI2 * v * 2)) * 0.42 +
-        Math.sin(PI2 * 28 * u - 1.2 * Math.cos(PI2 * v * 3)) * 0.18;
-      // Circumferential capillary ripples & surface tension waves
-      const capWaves =
-        Math.sin(PI2 * 11 * v + 0.9 * Math.sin(PI2 * 6 * u)) * 0.28 +
-        Math.cos(PI2 * 21 * v - 0.7 * Math.cos(PI2 * 14 * u)) * 0.12;
-      // Fine organic liquid micro-dimples
-      const micro =
-        Math.sin(PI2 * (19 * u + 13 * v)) * Math.cos(PI2 * (23 * u - 17 * v)) * 0.11;
-
-      heightGrid[y * size + x] = (flowRidges * (0.45 + 0.55 * crownMask) + capWaves + micro) * 0.5;
+      // Smooth longitudinal liquid flow channels stretched vertically into fingers
+      const flow =
+        Math.sin(PI2 * 15 * u + 0.55 * Math.sin(PI2 * v)) * 0.48 +
+        Math.sin(PI2 * 30 * u - 0.35 * Math.cos(PI2 * 2 * v)) * 0.18 +
+        Math.cos(PI2 * 7 * u + 0.4 * Math.sin(PI2 * 3 * u)) * 0.22;
+      heightGrid[y * size + x] = flow * (0.25 + 0.75 * Math.max(0, sheetFade));
     }
   }
 
   const normalData = new Uint8Array(size * size * 4);
-  const strength = 4.2;
+  const strength = 1.05; // Gentle organic undulation, silky photography gloss
   for (let y = 0; y < size; y++) {
     const ym1 = Math.max(0, y - 1);
     const yp1 = Math.min(size - 1, y + 1);
@@ -811,41 +797,28 @@ function createSplashTextures(maxAniso) {
   crownNormalMap.anisotropy = Math.min(8, maxAniso);
   crownNormalMap.needsUpdate = true;
 
-  // 2. Neutral-luminosity Fluid Albedo & Subsurface Froth Map (tinted by material.color)
+  // 2. Neutral depth-shading liquid albedo map (pure grayscale so flavor colors stay true)
   const albedoCanvas = document.createElement('canvas');
   albedoCanvas.width = size;
   albedoCanvas.height = size;
   const ctx = albedoCanvas.getContext('2d');
 
-  // Vertical backlit thickness gradient: rich base -> creamy backlit upper lip -> warm inner vortex
   const grad = ctx.createLinearGradient(0, size, 0, 0);
-  grad.addColorStop(0.0, '#b8a092');
-  grad.addColorStop(0.28, '#e3d0c2');
-  grad.addColorStop(0.55, '#fff6eb');
-  grad.addColorStop(0.68, '#ffffff');
-  grad.addColorStop(0.84, '#f0dcd0');
-  grad.addColorStop(1.0, '#baa092');
+  grad.addColorStop(0.0, '#6e6e6e');
+  grad.addColorStop(0.22, '#a8a8a8');
+  grad.addColorStop(0.55, '#ededed');
+  grad.addColorStop(0.70, '#ffffff');
+  grad.addColorStop(0.86, '#bcbcbc');
+  grad.addColorStop(1.0, '#626262');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  // Subtle flow-aligned liquid streaks
-  for (let i = 0; i < 160; i++) {
-    const sx = ((i * 73) % size);
-    const sw = 1.5 + (i % 4) * 1.4;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 252, 245, 0.14)' : 'rgba(120, 75, 45, 0.08)';
-    ctx.fillRect(sx, size * 0.1, sw, size * 0.72);
-  }
-
-  // Delicate fizz / carbonation micro-bubbles concentrated along crown lip & churned bowl
-  for (let i = 0; i < 420; i++) {
-    const bx = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * size;
-    const band = (i % 5 === 0) ? 0.16 + ((i * 0.17) % 0.18) : 0.30 + ((i * 0.29) % 0.42);
-    const by = band * size;
-    const br = 0.7 + (i % 4) * 0.65;
-    ctx.beginPath();
-    ctx.arc(bx, by, br, 0, PI2);
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.42)' : 'rgba(255,248,232,0.24)';
-    ctx.fill();
+  // Ultra-subtle stretched fluid sheen variations
+  for (let i = 0; i < 90; i++) {
+    const sx = (i * 79) % size;
+    const sw = 2.0 + (i % 5) * 1.5;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)';
+    ctx.fillRect(sx, size * 0.14, sw, size * 0.68);
   }
 
   const crownMap = new THREE.CanvasTexture(albedoCanvas);
@@ -855,14 +828,12 @@ function createSplashTextures(maxAniso) {
   crownMap.anisotropy = Math.min(8, maxAniso);
   crownMap.needsUpdate = true;
 
-  // 3. Fluid Roughness Map (mirror-wet slick liquid + subtle froth micro-variation)
+  // 3. Smooth wet roughness map (uniform glossy sheen 0.05..0.11)
   const roughData = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
-    const v = y / size;
     for (let x = 0; x < size; x++) {
       const h = heightGrid[y * size + x];
-      const foam = Math.exp(-Math.pow((v - 0.66) / 0.08, 2)) * 22;
-      const val = Math.max(12, Math.min(110, Math.round(32 + Math.abs(h) * 34 + foam)));
+      const val = Math.max(18, Math.min(72, Math.round(30 + Math.abs(h) * 20)));
       const idx = (y * size + x) * 4;
       roughData[idx] = val;
       roughData[idx + 1] = val;
@@ -875,7 +846,7 @@ function createSplashTextures(maxAniso) {
   crownRoughnessMap.wrapT = THREE.ClampToEdgeWrapping;
   crownRoughnessMap.needsUpdate = true;
 
-  // 4. Concentric Impact Ripple Normal Map & Soft Gaussian Alpha Map for Liquid Floor Pool
+  // 4. Subtle concentric ripple normalMap & smooth fade alphaMap for base liquid sea
   const poolNormalData = new Uint8Array(size * size * 4);
   const poolAlphaData = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -884,10 +855,9 @@ function createSplashTextures(maxAniso) {
       const dx = (x / (size - 1)) * 2 - 1;
       const r = Math.hypot(dx, dy);
       const theta = Math.atan2(dy, dx);
-      // Concentric water ripple amplitude decaying outward
-      const wavePhase = r * 42.0 + 0.8 * Math.sin(theta * 5.0);
-      const decay = Math.exp(-r * 2.1) * (1.0 - Math.min(1, r));
-      const dWave = Math.cos(wavePhase) * 0.55 * decay;
+      const wavePhase = r * 30.0 + 0.5 * Math.sin(theta * 4.0);
+      const decay = Math.exp(-r * 3.4) * (1.0 - Math.min(1, r));
+      const dWave = Math.cos(wavePhase) * 0.24 * decay;
       const rx = r > 1e-4 ? (dx / r) * dWave : 0;
       const ry = r > 1e-4 ? (dy / r) * dWave : 0;
       const len = Math.hypot(-rx, -ry, 1.0);
@@ -898,8 +868,7 @@ function createSplashTextures(maxAniso) {
       poolNormalData[idx + 2] = Math.round(((1.0 / len) * 0.5 + 0.5) * 255);
       poolNormalData[idx + 3] = 255;
 
-      // Smooth fade to zero before circular edge so pool melts seamlessly into radial studio bg
-      const edgeFade = Math.max(0, 1 - Math.pow(Math.min(1, r / 0.92), 2.4));
+      const edgeFade = Math.max(0, Math.pow(1 - Math.min(1, r / 0.85), 2.2));
       const aVal = Math.round(edgeFade * 255);
       poolAlphaData[idx] = aVal;
       poolAlphaData[idx + 1] = aVal;
@@ -918,21 +887,31 @@ function createSplashTextures(maxAniso) {
 }
 
 function buildLiquidCrownGeometry() {
-  const uSegs = 160;
-  const vSegs = 46; // 0..28 outer fluted wall, 28..33 thick rolled lip, 33..46 inner bowl
+  const uSegs = 192;
+  const vSegs = 56; // Continuous C2 profile: flat skirt -> hyperbolic waist -> U-scallop fingers -> inner vortex
   const positions = [];
   const uvs = [];
   const colors = [];
   const indices = [];
   const crownTips = [];
 
-  const NUM_SPIKES = 14;
-  // Asymmetric organic spike modulation so crown reads like high-speed liquid photo, not a gear
-  const getSpike = (theta) => {
-    const warp = theta + 0.28 * Math.sin(3 * theta + 0.7) + 0.14 * Math.cos(5 * theta - 0.4);
-    const basePeak = Math.pow(0.5 + 0.5 * Math.cos(NUM_SPIKES * warp), 1.75);
-    const heightMod = 0.72 + 0.34 * Math.sin(2 * theta + 1.1) + 0.18 * Math.cos(7 * theta);
-    return basePeak * heightMod;
+  // 15 organic slender Gaussian liquid fingers (wide smooth U-troughs between fingers, zero sawtooth)
+  const fingers = Array.from({ length: 15 }, (_, k) => ({
+    angle: (k / 15) * Math.PI * 2 + 0.10 * Math.sin(k * 2.3 + 0.5),
+    amp: 0.62 + 0.34 * Math.sin(k * 1.7 + 1.1) + 0.14 * Math.cos(k * 3.1),
+    width: 0.135 + 0.025 * Math.cos(k * 2.9),
+  }));
+
+  const getFinger = (theta) => {
+    let sum = 0;
+    for (let i = 0; i < fingers.length; i++) {
+      const f = fingers[i];
+      const d = Math.atan2(Math.sin(theta - f.angle), Math.cos(theta - f.angle));
+      if (Math.abs(d) < f.width * 3.2) {
+        sum += f.amp * Math.exp(-(d * d) / (f.width * f.width));
+      }
+    }
+    return sum;
   };
 
   for (let iv = 0; iv <= vSegs; iv++) {
@@ -940,53 +919,52 @@ function buildLiquidCrownGeometry() {
     for (let iu = 0; iu <= uSegs; iu++) {
       const uFrac = iu / uSegs;
       const u = uFrac * Math.PI * 2;
-      const sp = getSpike(u);
-      const asym = 0.15 * Math.sin(3 * u + 0.85) + 0.07 * Math.cos(4 * u - 0.5);
-      // Longitudinal fluid ligament ridges running up into each crown spike
-      const flute = Math.sin(NUM_SPIKES * (u + 0.22 * Math.sin(3 * u)) + 0.25 * t) * 0.065;
+      const f = getFinger(u);
+      const asym = 0.16 * Math.sin(2 * u + 0.6) + 0.08 * Math.cos(3 * u - 0.5);
 
       let r = 1.0;
       let y = 0.0;
-      let sss = 1.0;
+      let depthTone = 1.0;
 
-      if (t <= 0.62) {
-        // Outer flared goblet wall: fluid foot -> narrow pinched waist -> wide fluted crown rim
-        const p = t / 0.62;
-        const waist = 1.46 + 1.12 * Math.pow(1 - p, 2.35) + 2.52 * Math.pow(p, 1.8);
-        const rimWaveY = Math.pow(p, 2.05) * (0.86 * sp + asym);
-        r = waist + Math.pow(p, 2.15) * (0.34 * sp) + Math.sin(p * Math.PI) * flute;
-        y = -2.26 + p * 3.06 + rimWaveY;
-        // Optical SSS brightness: thick core base darker (0.76), backlit thin upper sheet glowing (1.22)
-        sss = 0.76 + 0.46 * Math.pow(p, 1.35) + 0.12 * sp * p;
-      } else if (t <= 0.72) {
-        // Thick rolled surface-tension lip
-        const p = (t - 0.62) / 0.10;
+      if (t <= 0.18) {
+        // C2 continuous flaring skirt dipping cleanly under the rippled pool sheet (zero seam)
+        const p = t / 0.18;
+        r = 4.85 - 3.17 * Math.sin(p * Math.PI * 0.5);
+        y = -2.26 + 0.64 * (1 - Math.cos(p * Math.PI * 0.5));
+        depthTone = 0.44 + 0.16 * p;
+      } else if (t <= 0.64) {
+        // Smooth concave goblet sheet rising into slender curled liquid fingers
+        const p = (t - 0.18) / 0.46;
+        const rimWaveY = Math.pow(p, 2.25) * (0.88 * f + asym);
+        r = 1.68 + 2.08 * Math.pow(p, 1.85) + Math.pow(p, 2.4) * (0.42 * f);
+        y = -1.62 + 2.34 * Math.sin(p * Math.PI * 0.5) + rimWaveY;
+        depthTone = 0.60 + 0.44 * Math.pow(p, 1.3) + 0.10 * f * p;
+      } else if (t <= 0.74) {
+        // Thick glossy surface-tension rolled rim
+        const p = (t - 0.64) / 0.10;
         const ang = p * Math.PI;
-        const rimR = 3.98 + 0.34 * sp;
-        const rimY = 0.80 + 0.86 * sp + asym;
-        const lipThickness = 0.155 + 0.025 * sp;
+        const rimR = 3.76 + 0.42 * f;
+        const rimY = 0.72 + 0.88 * f + asym;
+        const lipThickness = 0.115 + 0.025 * f;
         r = rimR - lipThickness * (1 - Math.cos(ang));
         y = rimY + lipThickness * Math.sin(ang);
-        sss = 1.24 + 0.1 * Math.sin(ang);
+        depthTone = 1.06 + 0.06 * Math.sin(ang);
       } else {
-        // Inner swirling concave liquid bowl around submerged can
-        const p = (t - 0.72) / 0.28;
-        const rimR = 3.98 + 0.34 * sp - 0.31;
-        const rimY = 0.80 + 0.86 * sp + asym;
-        const innerSwirl = 0.08 * Math.sin(6 * u + p * 4.5) * p;
-        r = rimR * (1 - p * 0.78) + innerSwirl;
-        y = rimY * (1 - p) - 1.18 * Math.pow(p, 0.86) + 0.06 * Math.cos(9 * u - p * 3.0) * p;
-        // Shadow depth down inside the bowl
-        sss = 1.16 * (1 - p * 0.46);
+        // Deep concave vortex bowl descending in shadow around submerged can
+        const p = (t - 0.74) / 0.26;
+        const lipThickness = 0.115 + 0.025 * f;
+        const rimR = 3.76 + 0.42 * f - 2.0 * lipThickness;
+        const rimY = 0.72 + 0.88 * f + asym;
+        const innerSwirl = 0.05 * Math.sin(5 * u + p * 3.5) * p;
+        r = rimR * Math.pow(1 - p, 0.88) + 0.45 * p + innerSwirl;
+        y = rimY * Math.pow(1 - p, 1.15) - 1.35 * Math.pow(p, 0.75);
+        depthTone = 1.02 * (1 - p * 0.62);
       }
 
       positions.push(Math.cos(u) * r, y, Math.sin(u) * r);
       uvs.push(uFrac * 2.0, t);
-      // Warm backlit translucent bias (slightly warmer green/red at bright thin edges)
-      const cr = Math.min(1.28, sss * 1.04);
-      const cg = Math.min(1.24, sss * (0.94 + 0.08 * Math.max(0, sss - 0.8)));
-      const cb = Math.min(1.18, sss * (0.86 + 0.09 * Math.max(0, sss - 0.85)));
-      colors.push(cr, cg, cb);
+      const lum = Math.min(1.06, Math.max(0.32, depthTone));
+      colors.push(lum, lum, lum);
     }
   }
 
@@ -1001,24 +979,15 @@ function buildLiquidCrownGeometry() {
     }
   }
 
-  // Exact peak tip positions matched to the organic irregular spikes
-  for (let k = 0; k < NUM_SPIKES; k++) {
-    // Refine peak angle around the nominal sector via small gradient ascent
-    let theta = (k / NUM_SPIKES) * Math.PI * 2;
-    let bestSp = getSpike(theta);
-    for (let s = -4; s <= 4; s++) {
-      const cand = theta + s * 0.018;
-      const val = getSpike(cand);
-      if (val > bestSp) {
-        bestSp = val;
-        theta = cand;
-      }
-    }
-    const asym = 0.15 * Math.sin(3 * theta + 0.85) + 0.07 * Math.cos(4 * theta - 0.5);
-    const r = 3.98 + 0.34 * bestSp - 0.04;
-    const y = 0.80 + 0.86 * bestSp + asym + 0.17;
-    crownTips.push({ x: Math.cos(theta) * r, y, z: Math.sin(theta) * r, theta, strength: bestSp });
-  }
+  // Nestle organic liquid droplets at each finger peak tip
+  fingers.forEach((fInfo) => {
+    const theta = fInfo.angle;
+    const f = getFinger(theta);
+    const asym = 0.16 * Math.sin(2 * theta + 0.6) + 0.08 * Math.cos(3 * theta - 0.5);
+    const r = 3.76 + 0.42 * f - 0.05;
+    const y = 0.72 + 0.88 * f + asym + 0.10;
+    crownTips.push({ x: Math.cos(theta) * r, y, z: Math.sin(theta) * r, theta, strength: f });
+  });
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -1057,7 +1026,7 @@ function initSplashSection(gsap, ScrollTrigger) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMappingExposure = 1.0;
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   const liquidEnvTex = createLiquidStudioEnvironment(renderer);
@@ -1067,9 +1036,10 @@ function initSplashSection(gsap, ScrollTrigger) {
   const scene = new THREE.Scene();
   scene.environment = liquidEnvTex;
 
-  const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 60);
-  camera.position.set(0, 1.38, 10.6);
-  camera.lookAt(0, -0.35, 0);
+  // Heroic low-angle studio lens looking across the rim into the swirling bowl
+  const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 60);
+  camera.position.set(0, 0.58, 11.4);
+  camera.lookAt(0, -0.38, 0);
 
   window.addEventListener('resize', () => {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1078,70 +1048,65 @@ function initSplashSection(gsap, ScrollTrigger) {
     camera.updateProjectionMatrix();
   });
 
-  // High-speed liquid photography lighting: strong backlight + crisp overhead studio softbox
+  // Calibrated photography lighting (preserves deep saturated flavor colors without whitewashing)
   const activeV = VARIANTS[state.splashIdx];
-  const hemiLight = new THREE.HemisphereLight(0xfff7ea, new THREE.Color(activeV.liquidColor), 1.45);
+  const hemiLight = new THREE.HemisphereLight(0xfffaf5, new THREE.Color(activeV.splashBgEdge), 0.58);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff9f0, 2.5);
-  keyLight.position.set(4.5, 9, 6.5);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+  keyLight.position.set(5, 7.5, 5.5);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xffe6c2, 2.6);
-  rimLight.position.set(-5.5, 6.5, -6.5);
+  const rimLight = new THREE.DirectionalLight(0xffffff, 1.65);
+  rimLight.position.set(-5.5, 5.0, -6.5);
   scene.add(rimLight);
 
-  const specSparkLight = new THREE.PointLight(0xffffff, 18, 22, 1.6);
-  specSparkLight.position.set(-1.8, 3.2, 5.2);
-  scene.add(specSparkLight);
-
-  // Textured glossy physical liquid shader material
+  // Silky saturated physical liquid material
   const liquidMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(activeV.liquidColor),
     map: textures.crownMap,
     normalMap: textures.crownNormalMap,
-    normalScale: new THREE.Vector2(0.55, 0.55),
+    normalScale: new THREE.Vector2(0.18, 0.18),
     roughnessMap: textures.crownRoughnessMap,
-    roughness: 0.18,
-    metalness: 0.02,
-    ior: 1.36,
-    specularIntensity: 1.35,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.045,
-    clearcoatNormalMap: textures.crownNormalMap,
-    clearcoatNormalScale: new THREE.Vector2(0.28, 0.28),
+    roughness: 0.14,
+    metalness: 0.0,
+    ior: 1.35,
+    specularIntensity: 0.78,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.06,
     vertexColors: true,
     envMap: liquidEnvTex,
-    envMapIntensity: 1.45,
+    envMapIntensity: 0.58,
     side: THREE.DoubleSide,
   });
 
-  // Smoothly fading rippled liquid pool beneath crown (zero circular edge seam)
+  // Seamless dark-matched liquid floor skirt (zero white glare halo)
   const poolMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(activeV.liquidColor),
+    color: new THREE.Color(activeV.splashBgEdge).lerp(new THREE.Color(activeV.liquidColor), 0.35),
     normalMap: textures.poolNormalMap,
-    normalScale: new THREE.Vector2(0.7, 0.7),
+    normalScale: new THREE.Vector2(0.35, 0.35),
     alphaMap: textures.poolAlphaMap,
     transparent: true,
-    opacity: 0.96,
+    opacity: 0.92,
+    roughness: 0.24,
+    metalness: 0.0,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.18,
+    envMap: liquidEnvTex,
+    envMapIntensity: 0.25,
+  });
+
+  // Rich flavor-matched droplet material (glossy, never pastel pink/white)
+  const dropMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(activeV.liquidColor),
     roughness: 0.08,
-    metalness: 0.02,
+    metalness: 0.0,
+    ior: 1.35,
+    specularIntensity: 0.85,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
     envMap: liquidEnvTex,
-    envMapIntensity: 1.35,
-  });
-
-  // Glossy translucent droplet material
-  const dropMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(activeV.liquidColor).lerp(new THREE.Color(0xffffff), 0.18),
-    roughness: 0.06,
-    metalness: 0.02,
-    ior: 1.35,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
-    envMap: liquidEnvTex,
-    envMapIntensity: 1.6,
+    envMapIntensity: 0.65,
   });
 
   // Build 3D Crown Splash Group
@@ -1150,47 +1115,47 @@ function initSplashSection(gsap, ScrollTrigger) {
   const crownMesh = new THREE.Mesh(crownGeo, liquidMat);
   splashGroup.add(crownMesh);
 
-  // Rippled seamless liquid pool
-  const poolGeo = new THREE.PlaneGeometry(18, 18, 1, 1);
+  // Subtle seamless sea skirt beneath flared column (covers skirt rim smoothly)
+  const poolGeo = new THREE.PlaneGeometry(14, 14, 1, 1);
   poolGeo.rotateX(-Math.PI / 2);
   const poolMesh = new THREE.Mesh(poolGeo, poolMat);
-  poolMesh.position.y = -2.27;
+  poolMesh.position.y = -2.245;
   splashGroup.add(poolMesh);
 
   // Churned base collar ring where the can breaks the liquid pool
-  const collarGeo = new THREE.TorusGeometry(0.95, 0.16, 18, 48);
+  const collarGeo = new THREE.TorusGeometry(0.88, 0.13, 18, 48);
   collarGeo.rotateX(Math.PI / 2);
   const collarMesh = new THREE.Mesh(collarGeo, dropMat);
-  collarMesh.position.y = -1.05;
+  collarMesh.position.y = -1.12;
   splashGroup.add(collarMesh);
 
-  // Teardrop crown beads oriented radially outward from breaking spikes
+  // Small natural teardrop beads nestled cleanly onto the rounded finger tips
   const dropGeo = buildDropletGeometry();
   crownTips.forEach((pt, idx) => {
     const bead = new THREE.Mesh(dropGeo, dropMat);
     bead.position.set(pt.x, pt.y, pt.z);
-    const sz = 0.78 + 0.42 * pt.strength + (idx % 2) * 0.15;
-    bead.scale.set(sz * 0.92, sz * 1.15, sz * 0.92);
+    const sz = 0.72 + 0.32 * pt.strength + (idx % 2) * 0.1;
+    bead.scale.set(sz * 0.85, sz * 1.1, sz * 0.85);
     bead.rotation.order = 'YXZ';
     bead.rotation.y = -pt.theta + Math.PI * 0.5;
-    bead.rotation.x = 0.34;
+    bead.rotation.x = 0.32;
     splashGroup.add(bead);
   });
 
-  // 38 airborne flying liquid droplets & fine mist beads
+  // 28 varied fine spray & flying liquid droplets arcing organically above rim
   const airDroplets = [];
-  for (let i = 0; i < 38; i++) {
-    const theta = (i / 38) * Math.PI * 2 + (i % 5) * 0.22;
+  for (let i = 0; i < 28; i++) {
+    const theta = (i / 28) * Math.PI * 2 + 0.35 * Math.sin(i * 2.1);
     const drop = new THREE.Mesh(dropGeo, dropMat);
-    const isFineMist = i % 3 === 0;
-    const sz = isFineMist ? 0.26 + (i % 4) * 0.1 : 0.44 + (i % 4) * 0.22;
+    const isFineMist = i % 2 === 0;
+    const sz = isFineMist ? 0.28 + (i % 4) * 0.11 : 0.45 + (i % 4) * 0.18;
     drop.scale.set(sz, sz * (isFineMist ? 1.0 : 1.25), sz);
-    const baseR = 3.75 + (i % 5) * 0.55;
-    const baseY = 1.25 + (i % 6) * 0.42;
+    const baseR = 3.55 + (i % 5) * 0.48 + 0.25 * Math.cos(i * 1.7);
+    const baseY = 1.05 + (i % 5) * 0.36 + 0.2 * Math.sin(i * 2.3);
     drop.userData = { theta, baseR, baseY };
     drop.rotation.order = 'YXZ';
     drop.rotation.y = -theta + Math.PI * 0.5;
-    drop.rotation.x = 0.48;
+    drop.rotation.x = 0.44;
     splashGroup.add(drop);
     airDroplets.push(drop);
   }
@@ -1257,9 +1222,9 @@ function initSplashSection(gsap, ScrollTrigger) {
       c.visible = i === idx;
     });
     liquidMat.color.set(v.liquidColor);
-    poolMat.color.set(v.liquidColor);
-    dropMat.color.set(v.liquidColor).lerp(new THREE.Color(0xffffff), 0.18);
-    hemiLight.groundColor.set(v.liquidColor);
+    poolMat.color.set(v.splashBgEdge).lerp(new THREE.Color(v.liquidColor), 0.35);
+    dropMat.color.set(v.liquidColor);
+    hemiLight.groundColor.set(v.splashBgEdge);
   }
 
   function selectSplashFlavor(idx) {
@@ -1322,22 +1287,23 @@ function initSplashSection(gsap, ScrollTrigger) {
     const plunge = Math.min(1, p / 0.3);
     const eruptRaw = Math.max(0, Math.min(1, (p - 0.18) / 0.65));
     const erupt = Math.max(0.14, 1 - Math.pow(1 - eruptRaw, 2.5) + splashState.burstOverride * 0.45);
+    const desktopOffsetX = window.innerWidth > 900 ? 0.82 : 0;
 
-    // Subtle liquid surface ripple drift over scroll & click
-    textures.crownNormalMap.offset.y = -p * 0.28;
+    // Gentle upward liquid tension flow over scroll
+    textures.crownNormalMap.offset.y = -p * 0.22;
 
     // 3D Liquid Crown scale & rotation
     const crownSY = 0.18 + 0.92 * erupt;
     const crownSXZ = 0.55 + 0.48 * erupt;
     splashGroup.scale.set(crownSXZ, crownSY, crownSXZ);
-    splashGroup.position.y = -0.35 + (1 - crownSY) * -0.9;
-    splashGroup.rotation.y = p * 0.9 + mouseX * 0.14;
+    splashGroup.position.set(desktopOffsetX, -0.35 + (1 - crownSY) * -0.9, 0);
+    splashGroup.rotation.y = p * 0.75 + mouseX * 0.12;
 
     // Airborne droplets expand outward from splash
     for (let i = 0; i < airDroplets.length; i++) {
       const d = airDroplets[i];
       const u = d.userData;
-      const spread = 0.42 + 0.58 * erupt;
+      const spread = 0.44 + 0.56 * erupt;
       d.position.set(
         Math.cos(u.theta) * u.baseR * spread,
         u.baseY * (0.25 + 0.75 * erupt),
@@ -1346,15 +1312,16 @@ function initSplashSection(gsap, ScrollTrigger) {
       d.visible = erupt > 0.30;
     }
 
-    // 3D SOLIS Can plunges down into liquid and rises cleanly above splash lip
+    // 3D SOLIS Can plunges down and locks front-facing SOLIS emblem cleanly toward camera
     const canY =
       p < 0.3
         ? 3.2 * (1 - plunge) - 0.55 * plunge
         : -0.55 + 0.72 * Math.min(1, (p - 0.3) / 0.55);
-    canAnchor.position.set(mouseX * 0.18, canY + splashState.burstOverride * 0.7, 0.15);
-    canAnchor.rotation.z = -0.14 + p * 0.08;
-    canAnchor.rotation.y = (1 - plunge) * -Math.PI + eruptRaw * Math.PI * 2 + mouseX * 0.25;
-    canAnchor.rotation.x = mouseY * 0.12;
+    const spinEase = 1 - Math.pow(1 - Math.min(1, p / 0.55), 3);
+    canAnchor.position.set(desktopOffsetX + mouseX * 0.16, canY + splashState.burstOverride * 0.7, 0.15);
+    canAnchor.rotation.z = -0.11 + p * 0.05;
+    canAnchor.rotation.y = -Math.PI * 2 * (1 - spinEase) + mouseX * 0.22;
+    canAnchor.rotation.x = mouseY * 0.10;
 
     renderer.render(scene, camera);
   });
