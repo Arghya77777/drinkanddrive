@@ -38,17 +38,29 @@ const SPARKLE_LAYOUT = [
 
 const loadedImgMap = new Map();
 
+const POUR_FRAME_COUNT = 48;
+const pourBitmaps = new Array(POUR_FRAME_COUNT).fill(null);
+
+function pourFrameUrl(i) {
+  return `./assets/pour-sequence/pour-${String(i + 1).padStart(3, '0')}.jpg`;
+}
+
 function preloadAllAssets() {
   const urls = [];
   VARIANTS.forEach((v) => {
     urls.push(v.canImage, v.canBackImage, v.propImage, v.propBlurImage);
   });
-  urls.push('./assets/images/craft-pour-hero.jpg');
 
   const bar = document.getElementById('preloader-bar');
+  const totalJobs = urls.length + POUR_FRAME_COUNT;
   let done = 0;
 
-  const jobs = urls.map(
+  const markDone = () => {
+    done++;
+    if (bar) bar.style.width = `${Math.round((done / totalJobs) * 100)}%`;
+  };
+
+  const imgJobs = urls.map(
     (src) =>
       new Promise((resolve) => {
         const img = new Image();
@@ -56,24 +68,42 @@ function preloadAllAssets() {
         img.src = src;
         const finish = () => {
           loadedImgMap.set(src, img);
-          done++;
-          if (bar) bar.style.width = `${Math.round((done / urls.length) * 100)}%`;
+          markDone();
           resolve();
         };
         img.onload = () => {
-          if (img.decode) {
-            img.decode().catch(() => {}).finally(finish);
-          } else {
-            finish();
-          }
+          if (img.decode) img.decode().catch(() => {}).finally(finish);
+          else finish();
         };
         img.onerror = finish;
       })
   );
 
+  const pourJobs = Array.from({ length: POUR_FRAME_COUNT }, (_, idx) => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = pourFrameUrl(idx);
+      img.onload = async () => {
+        try {
+          pourBitmaps[idx] =
+            typeof createImageBitmap === 'function' ? await createImageBitmap(img) : img;
+        } catch {
+          pourBitmaps[idx] = img;
+        }
+        markDone();
+        resolve();
+      };
+      img.onerror = () => {
+        markDone();
+        resolve();
+      };
+    });
+  });
+
   return Promise.race([
-    Promise.all(jobs),
-    new Promise((r) => setTimeout(r, 3000)),
+    Promise.all([...imgJobs, ...pourJobs]),
+    new Promise((r) => setTimeout(r, 4000)),
   ]);
 }
 
@@ -698,32 +728,8 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
 }
 
 // ------------------------------------------------------------
-// 4B. 120FPS SCROLL-DRIVEN CAN-TO-GLASS POUR ENGINE
+// 4B. 120FPS PHOTOREALISTIC CAN-TO-GLASS POUR SEQUENCE SCRUBBER
 // ------------------------------------------------------------
-function renderPourFlavorPills() {
-  const container = document.getElementById('pour-flavor-pills');
-  if (!container) return;
-  container.innerHTML = '';
-
-  VARIANTS.forEach((v, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `pour-pill-btn${idx === state.pourFlavorIdx ? ' is-active' : ''}`;
-    btn.innerHTML = `<span class="swatch" style="background:${v.bgCenter}"></span><span>${v.shortName}</span>`;
-    btn.addEventListener('click', () => {
-      state.pourFlavorIdx = idx;
-      container.querySelectorAll('.pour-pill-btn').forEach((b, i) => {
-        b.classList.toggle('is-active', i === idx);
-      });
-      const fillBar = document.getElementById('pour-meter-fill');
-      if (fillBar) {
-        fillBar.style.background = `linear-gradient(90deg, ${v.bgCenter}, ${v.accent})`;
-      }
-    });
-    container.appendChild(btn);
-  });
-}
-
 function initCanPourEngine(gsap, ScrollTrigger) {
   const canvas = document.getElementById('pour-canvas');
   if (!canvas) return;
@@ -733,35 +739,57 @@ function initCanPourEngine(gsap, ScrollTrigger) {
   const meterFill = document.getElementById('pour-meter-fill');
   let cw = 0;
   let ch = 0;
-  let dpr = 1;
+
+  function drawBitmap(bmp, alpha = 1) {
+    if (!bmp || !cw || !ch) return;
+    const iw = bmp.width || bmp.naturalWidth;
+    const ih = bmp.height || bmp.naturalHeight;
+    if (!iw || !ih) return;
+
+    const canvasRatio = cw / ch;
+    const scale = canvasRatio >= 1.25 ? Math.max(cw / iw, ch / ih) : Math.min(cw / iw, ch / ih);
+    const drawW = iw * scale;
+    const drawH = ih * scale;
+    const dx = (cw - drawW) * 0.5;
+    const dy = (ch - drawH) * 0.5;
+
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(bmp, dx, dy, drawW, drawH);
+  }
+
+  function renderPourFrame(progress) {
+    if (!cw || !ch) return;
+    const floatIdx = Math.max(0, Math.min(POUR_FRAME_COUNT - 1, progress * (POUR_FRAME_COUNT - 1)));
+    const i0 = Math.floor(floatIdx);
+    const i1 = Math.min(POUR_FRAME_COUNT - 1, i0 + 1);
+    const frac = floatIdx - i0;
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#08080b';
+    ctx.fillRect(0, 0, cw, ch);
+
+    if (pourBitmaps[i0]) {
+      drawBitmap(pourBitmaps[i0], 1);
+    }
+    if (frac > 0.02 && i1 !== i0 && pourBitmaps[i1]) {
+      drawBitmap(pourBitmaps[i1], frac);
+    }
+    ctx.globalAlpha = 1;
+  }
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     const rect = canvas.parentElement.getBoundingClientRect();
-    cw = Math.max(1, rect.width);
-    ch = Math.max(1, rect.height);
-    canvas.width = Math.floor(cw * dpr);
-    canvas.height = Math.floor(ch * dpr);
+    cw = Math.max(1, Math.floor(rect.width * dpr));
+    ch = Math.max(1, Math.floor(rect.height * dpr));
+    canvas.width = cw;
+    canvas.height = ch;
+    renderPourFrame(state.pourProgress);
   }
   resize();
   window.addEventListener('resize', resize);
 
-  // Pre-seed bubbles inside the glass
-  const bubbles = Array.from({ length: 52 }, () => ({
-    nx: (Math.random() - 0.5) * 0.84,
-    ny: Math.random(),
-    r: 1.4 + Math.random() * 3.4,
-    speed: 0.18 + Math.random() * 0.36,
-    wobble: Math.random() * Math.PI * 2,
-  }));
-
-  // Stream droplets & splash sparks
-  const streamBeads = Array.from({ length: 18 }, (_, i) => ({
-    t: i / 18,
-    r: 1.8 + (i % 3) * 1.1,
-  }));
-
-  const pourST = ScrollTrigger.create({
+  ScrollTrigger.create({
     trigger: '#can-pour-section',
     start: 'top top',
     end: '+=200%',
@@ -769,342 +797,11 @@ function initCanPourEngine(gsap, ScrollTrigger) {
     scrub: true,
     onUpdate: (self) => {
       state.pourProgress = self.progress;
-      const fillPct = Math.min(1, Math.max(0, (self.progress - 0.18) / 0.72));
+      renderPourFrame(self.progress);
+      const fillPct = Math.min(1, Math.max(0, (self.progress - 0.16) / 0.68));
       if (mlLabel) mlLabel.textContent = `${Math.round(fillPct * 330)} / 330 ML`;
       if (meterFill) meterFill.style.transform = `scaleX(${fillPct.toFixed(4)})`;
     },
-  });
-
-  const clamp01 = (v) => Math.max(0, Math.min(1, v));
-  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-  let elapsed = 0;
-
-  gsap.ticker.add((_, dtMs) => {
-    const sy = window.scrollY;
-    if (sy < pourST.start - ch - 40 || sy > pourST.end + ch + 40) return;
-    const dt = Math.min(0.05, (dtMs || 16) / 1000);
-    elapsed += dt;
-
-    const v = VARIANTS[state.pourFlavorIdx] || VARIANTS[0];
-    const p = state.pourProgress;
-
-    ctx.save();
-    ctx.scale(dpr, dpr);
-
-    // 1) Rich studio bar backdrop + flavor-reactive warm backlight
-    ctx.fillStyle = '#08080b';
-    ctx.fillRect(0, 0, cw, ch);
-
-    const isWide = cw >= 860;
-    const glassH = Math.min(ch * 0.42, 310);
-    const glassTopW = glassH * 0.78;
-    const glassBotW = glassH * 0.62;
-    const glassCx = isWide ? cw * 0.55 : cw * 0.38;
-    const glassBaseY = isWide ? ch * 0.85 : ch * 0.89;
-    const glassTopY = glassBaseY - glassH;
-
-    const glow = ctx.createRadialGradient(
-      glassCx + glassTopW * 0.25,
-      glassTopY + glassH * 0.45,
-      20,
-      glassCx + glassTopW * 0.25,
-      glassTopY + glassH * 0.45,
-      glassH * 1.45
-    );
-    glow.addColorStop(0, `${v.bgCenter}66`);
-    glow.addColorStop(0.5, `${v.bgEdge}26`);
-    glow.addColorStop(1, 'rgba(8,8,11,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, cw, ch);
-
-    // Slate stone bar table surface
-    const tableGrad = ctx.createLinearGradient(0, glassBaseY - 12, 0, ch);
-    tableGrad.addColorStop(0, '#14141a');
-    tableGrad.addColorStop(1, '#070709');
-    ctx.fillStyle = tableGrad;
-    ctx.fillRect(0, glassBaseY - 8, cw, ch - glassBaseY + 12);
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, glassBaseY - 8);
-    ctx.lineTo(cw, glassBaseY - 8);
-    ctx.stroke();
-
-    // 2) Compute Pour Kinematics from Scroll Progress `p`
-    let tiltDeg = -8;
-    if (p < 0.18) {
-      tiltDeg = -8 - 108 * easeInOut(clamp01(p / 0.18));
-    } else if (p < 0.88) {
-      tiltDeg = -116 - 9 * clamp01((p - 0.18) / 0.7);
-    } else {
-      tiltDeg = -125 + 105 * easeInOut(clamp01((p - 0.88) / 0.12));
-    }
-    const tiltRad = (tiltDeg * Math.PI) / 180;
-
-    const fill = 0.82 * easeOutCubic(clamp01((p - 0.18) / 0.72));
-    const headReach = clamp01((p - 0.14) / 0.08);
-    const tailCut = clamp01((p - 0.84) / 0.08);
-    const streamActive = headReach > 0.02 && tailCut < 0.98;
-
-    const canH = Math.min(ch * 0.44, 330);
-    const canW = canH * 0.38;
-    const canPivotX = glassCx + glassTopW * (isWide ? 1.48 : 1.18);
-    const canPivotY = glassTopY - glassH * 0.34;
-
-    // Exact rotated can top rim spout position
-    const localSpoutX = -canW * 0.22;
-    const localSpoutY = -canH * 0.47;
-    const spoutX = canPivotX + localSpoutX * Math.cos(tiltRad) - localSpoutY * Math.sin(tiltRad);
-    const spoutY = canPivotY + localSpoutX * Math.sin(tiltRad) + localSpoutY * Math.cos(tiltRad);
-
-    const liquidSurfaceY = glassBaseY - 18 - (glassH - 26) * fill;
-    const impactX = glassCx + 4;
-
-    // 3) Draw Glass Shadow on Slate
-    ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.beginPath();
-    ctx.ellipse(glassCx, glassBaseY + 2, glassBotW * 0.62, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 4) Draw Interior Liquid, Buoyant Ice Cubes & Rising Fizz Bubbles Clipped to Tumbler
-    const defineInteriorPath = () => {
-      const pad = 7;
-      ctx.beginPath();
-      ctx.moveTo(glassCx - glassTopW * 0.5 + pad, glassTopY + 6);
-      ctx.lineTo(glassCx + glassTopW * 0.5 - pad, glassTopY + 6);
-      ctx.lineTo(glassCx + glassBotW * 0.5 - pad, glassBaseY - 16);
-      ctx.lineTo(glassCx - glassBotW * 0.5 + pad, glassBaseY - 16);
-      ctx.closePath();
-    };
-
-    ctx.save();
-    defineInteriorPath();
-    ctx.clip();
-
-    // Helper to draw a sculpted crystal ice cube
-    const drawIceCube = (ix, iy, sz, ang) => {
-      ctx.save();
-      ctx.translate(ix, iy);
-      ctx.rotate(ang);
-      ctx.fillStyle = 'rgba(235, 246, 255, 0.22)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.lineWidth = 1.4;
-      const r = 8;
-      const hs = sz * 0.5;
-      ctx.beginPath();
-      ctx.roundRect(-hs, -hs, sz, sz, r);
-      ctx.fill();
-      ctx.stroke();
-
-      // Inner crystal facet glint
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-      ctx.beginPath();
-      ctx.moveTo(-hs + 6, -hs + 6);
-      ctx.lineTo(hs - 10, -hs + 6);
-      ctx.lineTo(-hs + 6, hs - 14);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    };
-
-    const iceSize = glassTopW * 0.34;
-    const floatLift = fill * glassH * 0.22;
-    const bob = Math.sin(elapsed * 2.2) * (fill > 0.1 ? 3 : 0);
-
-    // Draw ice cubes behind/inside liquid
-    drawIceCube(glassCx - iceSize * 0.42, glassBaseY - 46 - floatLift * 0.7 + bob, iceSize, -0.22 + fill * 0.16);
-    drawIceCube(glassCx + iceSize * 0.38, glassBaseY - 52 - floatLift * 0.9 - bob, iceSize * 0.94, 0.28 - fill * 0.14);
-    drawIceCube(glassCx + 2, glassBaseY - 82 - floatLift * 1.1 + bob * 0.7, iceSize * 0.9, 0.12 + fill * 0.12);
-
-    // Draw Rising Wavy Liquid
-    if (fill > 0.005) {
-      const liqGrad = ctx.createLinearGradient(0, liquidSurfaceY, 0, glassBaseY - 14);
-      liqGrad.addColorStop(0, v.accent);
-      liqGrad.addColorStop(0.35, v.bgCenter);
-      liqGrad.addColorStop(1, v.bgEdge);
-
-      ctx.fillStyle = liqGrad;
-      ctx.globalAlpha = 0.9;
-      ctx.beginPath();
-      const leftX = glassCx - glassTopW * 0.52;
-      const rightX = glassCx + glassTopW * 0.52;
-      const waveAmp = streamActive ? 5.5 : 2.2;
-      ctx.moveTo(leftX, glassBaseY);
-      for (let x = leftX; x <= rightX; x += 6) {
-        const wy =
-          liquidSurfaceY +
-          Math.sin(x * 0.055 + elapsed * 5.2) * waveAmp +
-          Math.cos(x * 0.09 - elapsed * 3.4) * (waveAmp * 0.45);
-        ctx.lineTo(x, wy);
-      }
-      ctx.lineTo(rightX, glassBaseY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      // Effervescent micro-bubbles rising inside liquid
-      const liqHeight = Math.max(1, glassBaseY - 16 - liquidSurfaceY);
-      for (let i = 0; i < bubbles.length; i++) {
-        const b = bubbles[i];
-        const cycle = (b.ny + elapsed * b.speed) % 1;
-        const by = glassBaseY - 18 - cycle * liqHeight;
-        const halfWAtY = (glassBotW * 0.44) + ((glassTopW - glassBotW) * 0.44) * ((glassBaseY - by) / glassH);
-        const bx = glassCx + b.nx * halfWAtY + Math.sin(elapsed * 4 + b.wobble) * 2.5;
-        ctx.beginPath();
-        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 250, 240, 0.55)';
-        ctx.fill();
-      }
-
-      // Luminous carbonated foam meniscus band at top of liquid
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      for (let x = leftX; x <= rightX; x += 6) {
-        const wy =
-          liquidSurfaceY +
-          Math.sin(x * 0.055 + elapsed * 5.2) * waveAmp +
-          Math.cos(x * 0.09 - elapsed * 3.4) * (waveAmp * 0.45);
-        if (x === leftX) ctx.moveTo(x, wy);
-        else ctx.lineTo(x, wy);
-      }
-      ctx.stroke();
-    }
-
-    ctx.restore();
-
-    // 5) Draw Outer Crystal Rocks Tumbler Glass Walls & Cut Facets
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(glassCx - glassTopW * 0.5, glassTopY);
-    ctx.lineTo(glassCx + glassTopW * 0.5, glassTopY);
-    ctx.lineTo(glassCx + glassBotW * 0.5, glassBaseY);
-    ctx.lineTo(glassCx - glassBotW * 0.5, glassBaseY);
-    ctx.closePath();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-
-    // Thick crystal glass base block
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.beginPath();
-    ctx.moveTo(glassCx - glassBotW * 0.49, glassBaseY - 16);
-    ctx.lineTo(glassCx + glassBotW * 0.49, glassBaseY - 16);
-    ctx.lineTo(glassCx + glassBotW * 0.5, glassBaseY);
-    ctx.lineTo(glassCx - glassBotW * 0.5, glassBaseY);
-    ctx.closePath();
-    ctx.fill();
-
-    // Vertical specular glass highlight streaks
-    const specGrad = ctx.createLinearGradient(glassCx - glassTopW * 0.45, 0, glassCx + glassTopW * 0.45, 0);
-    specGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
-    specGrad.addColorStop(0.14, 'rgba(255,255,255,0.03)');
-    specGrad.addColorStop(0.84, 'rgba(255,255,255,0.02)');
-    specGrad.addColorStop(0.95, 'rgba(255,255,255,0.18)');
-    specGrad.addColorStop(1, 'rgba(255,255,255,0.05)');
-    ctx.fillStyle = specGrad;
-    ctx.beginPath();
-    ctx.moveTo(glassCx - glassTopW * 0.5, glassTopY);
-    ctx.lineTo(glassCx + glassTopW * 0.5, glassTopY);
-    ctx.lineTo(glassCx + glassBotW * 0.5, glassBaseY);
-    ctx.lineTo(glassCx - glassBotW * 0.5, glassBaseY);
-    ctx.closePath();
-    ctx.fill();
-
-    // Top glass rim ellipse
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(glassCx, glassTopY, glassTopW * 0.5, 9, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    // 6) Draw Curved Sparkling Pouring Stream from Can Spout -> Liquid Surface
-    if (streamActive) {
-      const targetY = fill > 0.02 ? liquidSurfaceY + 4 : glassBaseY - 22;
-      const ctrlX = (spoutX + impactX) * 0.42;
-      const ctrlY = spoutY + (targetY - spoutY) * 0.18;
-
-      const evalQuad = (t) => {
-        const mt = 1 - t;
-        return {
-          x: mt * mt * spoutX + 2 * mt * t * ctrlX + t * t * impactX,
-          y: mt * mt * spoutY + 2 * mt * t * ctrlY + t * t * targetY,
-        };
-      };
-
-      const tStart = tailCut;
-      const tEnd = headReach;
-      if (tEnd > tStart + 0.02) {
-        // Outer translucent flavor stream
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        const steps = 22;
-        for (let s = 0; s <= steps; s++) {
-          const tt = tStart + ((tEnd - tStart) * s) / steps;
-          const pt = evalQuad(tt);
-          const wobble = Math.sin(tt * 14 - elapsed * 18) * 1.4;
-          if (s === 0) ctx.moveTo(pt.x + wobble, pt.y);
-          else ctx.lineTo(pt.x + wobble, pt.y);
-        }
-        ctx.strokeStyle = v.bgCenter;
-        ctx.lineWidth = 11;
-        ctx.globalAlpha = 0.88;
-        ctx.stroke();
-
-        // Bright carbonated core highlight
-        ctx.strokeStyle = v.accent;
-        ctx.lineWidth = 5;
-        ctx.globalAlpha = 0.85;
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.lineWidth = 2;
-        ctx.globalAlpha = 0.9;
-        ctx.stroke();
-        ctx.restore();
-
-        // Traveling fizz beads down the stream
-        for (let i = 0; i < streamBeads.length; i++) {
-          const sb = streamBeads[i];
-          const tt = (sb.t + elapsed * 1.45) % 1;
-          if (tt < tStart || tt > tEnd) continue;
-          const pt = evalQuad(tt);
-          ctx.beginPath();
-          ctx.arc(pt.x + (Math.sin(i * 3) * 2.5), pt.y, sb.r, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-          ctx.fill();
-        }
-
-        // Splash droplets leaping at liquid impact point
-        if (headReach > 0.92 && tailCut < 0.25) {
-          for (let d = 0; d < 7; d++) {
-            const phase = (elapsed * 3.2 + d * 0.42) % 1;
-            const dx = (d - 3) * 11 * phase;
-            const dy = -Math.sin(phase * Math.PI) * (16 + (d % 3) * 8);
-            ctx.beginPath();
-            ctx.arc(impactX + dx, targetY + dy, 2.2 * (1 - phase * 0.5), 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255, 245, 235, 0.85)';
-            ctx.fill();
-          }
-        }
-      }
-    }
-
-    // 7) Draw Tilted SOLIS Can Above Right
-    const canImg = loadedImgMap.get(v.canImage);
-    if (canImg && canImg.naturalWidth > 0) {
-      ctx.save();
-      ctx.translate(canPivotX, canPivotY);
-      ctx.rotate(tiltRad);
-      ctx.drawImage(canImg, -canW * 0.5, -canH * 0.5, canW, canH);
-      ctx.restore();
-    }
-
-    ctx.restore();
   });
 }
 
@@ -1385,7 +1082,6 @@ function showToast(message) {
 async function boot() {
   const wheelDOM = renderWheelLayers();
   renderLineupCans();
-  renderPourFlavorPills();
   renderBuilderCatalog();
   renderPackBuilderState(false);
   renderCart();

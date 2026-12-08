@@ -557,72 +557,38 @@ img {
   position: relative;
   z-index: 4;
   height: 100%;
-  padding: 94px clamp(24px, 5vw, 72px) 42px;
+  padding: 86px clamp(20px, 3.5vw, 48px) 36px;
   display: flex;
-  flex-direction: column;
   justify-content: space-between;
+  align-items: flex-end;
   pointer-events: none;
 }
 
 .pour-copy-col {
-  max-width: 440px;
+  align-self: flex-start;
+  max-width: 270px;
   pointer-events: auto;
 }
 
 .pour-headline {
   font-weight: 800;
-  font-size: clamp(2.2rem, 4.4vw, 3.8rem);
-  line-height: 0.98;
+  font-size: clamp(1.75rem, 2.8vw, 2.55rem);
+  line-height: 1.02;
   letter-spacing: -0.02em;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .pour-sub {
   font-family: var(--font-sans);
-  font-size: 0.94rem;
+  font-size: 0.84rem;
   color: rgba(255, 255, 255, 0.72);
-  margin-bottom: 20px;
-}
-
-.pour-flavor-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pour-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font-family: var(--font-sans);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
-}
-
-.pour-pill-btn .swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.pour-pill-btn.is-active,
-.pour-pill-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: #ffffff;
-  color: #ffffff;
 }
 
 .pour-meter-hud {
-  max-width: 320px;
+  width: min(300px, 100%);
   padding: 14px 18px;
   border-radius: 16px;
-  background: rgba(12, 12, 17, 0.85);
+  background: rgba(12, 12, 17, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
