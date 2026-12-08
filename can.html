@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SOLIS — Can Details</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="detail-body">
+    <div id="detail-bg" class="detail-bg" aria-hidden="true"></div>
+    <div id="detail-watermark" class="detail-watermark" aria-hidden="true">SOLIS</div>
+
+    <header class="detail-hud">
+      <a href="./index.html#lineup-scroll" class="detail-back-link">
+        <span aria-hidden="true">←</span>
+        <span>All 6 Tins</span>
+      </a>
+
+      <nav id="detail-nav-pills" class="detail-nav-pills" aria-label="Switch SOLIS Can"></nav>
+
+      <div class="hud-right">
+        <button id="open-cart-btn" class="hud-cart-btn" type="button">
+          <span>Box</span>
+          <span id="cart-count-badge" class="hud-cart-badge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="detail-main" class="detail-main">
+      <!-- HERO: INTERACTIVE 3D CAN + GSAP CHOREOGRAPHY -->
+      <section class="detail-hero">
+        <div class="detail-hero-grid">
+          <div class="detail-copy-col">
+            <div class="detail-eyebrow-row">
+              <span id="detail-code" class="detail-code">01 / 06</span>
+              <span id="detail-eyebrow" class="detail-eyebrow">SPARKLING CITRUS • 330ML</span>
+            </div>
+
+            <h1 id="detail-title" class="detail-title">Blood Orange Yuzu</h1>
+            <p id="detail-tagline" class="detail-tagline">Sicilian Sun &amp; Cold-Pressed Yuzu</p>
+            <p id="detail-description" class="detail-description"></p>
+
+            <div id="detail-botanicals" class="detail-botanicals"></div>
+
+            <div class="detail-stats-strip">
+              <div class="detail-stat-chip">
+                <span>ENERGY</span>
+                <strong id="detail-stat-cal">35 cal</strong>
+              </div>
+              <div class="detail-stat-chip">
+                <span>SUGAR</span>
+                <strong id="detail-stat-sugar">4g</strong>
+              </div>
+              <div class="detail-stat-chip">
+                <span>VOLUME</span>
+                <strong>330 ml</strong>
+              </div>
+              <div class="detail-stat-chip">
+                <span>TIN PRICE</span>
+                <strong id="detail-stat-price">$3.50</strong>
+              </div>
+            </div>
+
+            <div class="detail-buy-row">
+              <div class="detail-qty-stepper" aria-label="Quantity">
+                <button id="detail-qty-dec" class="qty-btn" type="button">−</button>
+                <span id="detail-qty-val" class="qty-count">1</span>
+                <button id="detail-qty-inc" class="qty-btn" type="button">+</button>
+              </div>
+              <button id="detail-add-btn" class="btn-solid-white detail-add-btn" type="button">
+                Add to Tasting Box — $3.50
+              </button>
+            </div>
+
+            <div class="detail-inspect-row">
+              <button id="detail-spin-btn" class="detail-ghost-btn" type="button">
+                ↻ Spin 360° (GSAP)
+              </button>
+              <button id="detail-flip-btn" class="detail-ghost-btn" type="button">
+                ⇄ Inspect Back Nutrition Label
+              </button>
+              <span class="detail-drag-hint">Drag can to rotate in 3D</span>
+            </div>
+          </div>
+
+          <div class="detail-stage-col" id="detail-stage-col">
+            <img id="detail-prop-bg" class="detail-prop detail-prop-bg" src="" alt="" />
+            <canvas id="detail-can-canvas" class="detail-can-canvas" aria-label="Interactive 3D SOLIS Can"></canvas>
+            <img id="detail-prop-fg" class="detail-prop detail-prop-fg" src="" alt="" />
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: TASTING NOTES & SENSORY INTENSITY -->
+      <section class="detail-section" id="detail-tasting-section">
+        <div class="detail-section-header">
+          <span class="lineup-kicker">TASTING &amp; SENSORY ARCHITECTURE</span>
+          <h2 class="detail-section-title">Every botanical layer.</h2>
+        </div>
+
+        <div class="detail-tasting-grid">
+          <article class="detail-card gs-reveal">
+            <span class="detail-card-kicker">01 • NOSE / AROMA</span>
+            <h3>First Impression</h3>
+            <p id="detail-note-aroma"></p>
+          </article>
+
+          <article class="detail-card gs-reveal">
+            <span class="detail-card-kicker">02 • MID-PALATE</span>
+            <h3>Core Body</h3>
+            <p id="detail-note-palate"></p>
+          </article>
+
+          <article class="detail-card gs-reveal">
+            <span class="detail-card-kicker">03 • FINISH</span>
+            <h3>Aftertaste &amp; Crispness</h3>
+            <p id="detail-note-finish"></p>
+          </article>
+        </div>
+
+        <div class="detail-sensory-wrap">
+          <div class="detail-card detail-sensory-card gs-reveal">
+            <span class="detail-card-kicker">FLAVOR INTENSITY METERS</span>
+            <div class="sensory-bars" id="detail-sensory-bars"></div>
+          </div>
+
+          <div class="detail-card detail-pairing-card gs-reveal">
+            <span class="detail-card-kicker">SOMMELIER PAIRING</span>
+            <h3>How to Serve</h3>
+            <p id="detail-pairing"></p>
+            <div class="pairing-temp-pill" id="detail-serve-temp">Serve Chilled • 36°F / 2°C</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: CRAFT SPECS & NUTRITION FACTS -->
+      <section class="detail-section" id="detail-specs-section">
+        <div class="detail-specs-grid">
+          <div class="detail-card gs-reveal">
+            <span class="detail-card-kicker">CRAFT SPECIFICATIONS</span>
+            <h2 class="detail-card-heading">Brewing &amp; Bottling</h2>
+            <dl id="detail-specs-list" class="detail-dl"></dl>
+          </div>
+
+          <div class="detail-nutrition-card gs-reveal">
+            <div class="nutri-head">
+              <h3>Nutrition Facts</h3>
+              <button id="detail-nutri-flip-btn" class="detail-mini-btn" type="button">
+                View on Back of Can ↑
+              </button>
+            </div>
+            <div class="nutri-serving" id="detail-nutri-serving">Serving Size: 330 ml (1 Can)</div>
+            <div class="nutri-cal-row">
+              <span>Calories</span>
+              <strong id="detail-nutri-cal">35</strong>
+            </div>
+            <dl id="detail-nutrition-list" class="nutri-dl"></dl>
+            <p class="nutri-foot" id="detail-nutri-ingredients"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: PREV / NEXT TIN NAVIGATION -->
+      <section class="detail-section detail-pager-section">
+        <div class="detail-pager-grid" id="detail-pager-grid"></div>
+      </section>
+    </main>
+
+    <!-- Synced Slide-Over Tasting Box Drawer -->
+    <div id="cart-backdrop" class="cart-backdrop" hidden></div>
+    <aside id="cart-drawer" class="cart-drawer" aria-label="Tasting Box Cart" hidden>
+      <div class="cart-drawer-header">
+        <div>
+          <span class="tray-kicker">YOUR ORDER</span>
+          <h3>Tasting Box</h3>
+        </div>
+        <button id="close-cart-btn" class="icon-close-btn" type="button" aria-label="Close Cart">✕</button>
+      </div>
+
+      <div id="cart-items-list" class="cart-items-list"></div>
+
+      <div class="cart-drawer-footer">
+        <div class="summary-line">
+          <span>Subtotal</span>
+          <strong id="cart-subtotal">$0.00</strong>
+        </div>
+        <button id="checkout-btn" class="btn-solid-white btn-full" type="button">
+          Complete Order
+        </button>
+      </div>
+    </aside>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+    <script type="module" src="./can-detail.js"></script>
+  </body>
+</html>

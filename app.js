@@ -3,12 +3,22 @@ import { VARIANTS } from './data/variants.js';
 
 const PACK_CAPACITY = 12;
 
+function loadPersistedCart() {
+  try {
+    const raw = localStorage.getItem('solis_cart_v1');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 const state = {
   activeStageIdx: 0,
   wheelProgress: 0,
   splashIdx: 3, // Start on Spiced Mango Chili ("Bursting with fresh mango.")
   packCounts: Object.fromEntries(VARIANTS.map((v) => [v.id, 0])),
-  cart: [],
+  cart: loadPersistedCart(),
 };
 
 // Radial Bloom layout offsets relative to each can's current wheel center
@@ -431,12 +441,56 @@ function renderLineupCans() {
     const wrap = document.createElement('div');
     wrap.className = 'lineup-can-item';
     wrap.dataset.idx = String(idx);
+    wrap.dataset.variantId = v.id;
+    wrap.setAttribute('role', 'link');
+    wrap.setAttribute('tabindex', '0');
+    wrap.setAttribute('aria-label', `Inspect ${v.name} details`);
+    wrap.style.setProperty('--can-accent', v.accent);
     wrap.innerHTML = `
       <div class="can-3d-spinner" style="width:100%;">
         <img src="${v.canImage}" alt="${v.name}" class="can-face can-face-front" />
         <img src="${v.canBackImage}" alt="${v.name} Back" class="can-face can-face-back" />
       </div>
+      <span class="lineup-can-cta">${v.shortName} ↗</span>
     `;
+
+    const spinner = wrap.querySelector('.can-3d-spinner');
+    const openDetailPage = () => {
+      const targetUrl = `./can.html?id=${encodeURIComponent(v.id)}`;
+      if (window.gsap) {
+        window.gsap.to(spinner, {
+          y: -26,
+          scale: 1.14,
+          rotationY: 200,
+          duration: 0.42,
+          ease: 'power3.in',
+          onComplete: () => {
+            window.location.href = targetUrl;
+          },
+        });
+      } else {
+        window.location.href = targetUrl;
+      }
+    };
+
+    wrap.addEventListener('pointerenter', () => {
+      if (window.gsap) {
+        window.gsap.to(spinner, { y: -14, scale: 1.07, rotationY: 16, duration: 0.32, ease: 'power2.out' });
+      }
+    });
+    wrap.addEventListener('pointerleave', () => {
+      if (window.gsap) {
+        window.gsap.to(spinner, { y: 0, scale: 1, rotationY: 0, duration: 0.35, ease: 'power2.out' });
+      }
+    });
+    wrap.addEventListener('click', openDetailPage);
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openDetailPage();
+      }
+    });
+
     container.appendChild(wrap);
   });
 }
@@ -1501,6 +1555,11 @@ function addCustomPackToCart() {
 }
 
 function renderCart() {
+  try {
+    localStorage.setItem('solis_cart_v1', JSON.stringify(state.cart));
+  } catch {
+    // Ignore storage quota errors
+  }
   const listEl = document.getElementById('cart-items-list');
   const badgeEl = document.getElementById('cart-count-badge');
   const subEl = document.getElementById('cart-subtotal');
