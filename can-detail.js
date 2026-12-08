@@ -388,14 +388,20 @@ function init3DCanAndGSAP() {
     antialias: true,
     powerPreference: 'high-performance',
   });
+
+  const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 40);
+  camera.position.set(0, 0.06, 8.4);
+  camera.lookAt(0, 0, 0);
+
+  let halfViewW = 8.4 * Math.tan(THREE.MathUtils.degToRad(16)) * camera.aspect;
   const resize = () => {
-    const rect = stageCol.getBoundingClientRect();
-    const w = Math.max(320, Math.round(rect.width));
-    const h = Math.max(420, Math.round(rect.height));
+    const w = window.innerWidth;
+    const h = window.innerHeight;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    halfViewW = 8.4 * Math.tan(THREE.MathUtils.degToRad(16)) * camera.aspect;
   };
 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -406,9 +412,6 @@ function init3DCanAndGSAP() {
   const scene = new THREE.Scene();
   scene.environment = envTex;
 
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
-  camera.position.set(0, 0.25, 6.6);
-  camera.lookAt(0, 0, 0);
   resize();
   window.addEventListener('resize', resize);
 
@@ -455,20 +458,25 @@ function init3DCanAndGSAP() {
   canGroup.add(tab);
   scene.add(canGroup);
 
-  // GSAP-animated rig state (driven simultaneously by entrance, drag, hover, buttons, & scroll!)
+  const baseTiltRad = THREE.MathUtils.degToRad(-variant.baseTilt);
+  // GSAP-animated rig state: entrance + pointer + drag + scroll-choreographed zig-zag flow
   const rig = {
-    entryY: -2.4,
+    entryY: -2.2,
     entryRotY: -Math.PI * 2,
     entryScale: 0.55,
+    normX: 0.44,
+    offsetY: 0.0,
+    scrollScale: 1.0,
     baseRotY: 0,
     dragRotY: 0,
     scrollRotY: 0,
+    scrollRotZ: baseTiltRad,
     tiltX: 0,
-    tiltZ: THREE.MathUtils.degToRad(-variant.baseTilt),
+    tiltZOffset: 0,
     floatPhase: 0,
   };
 
-  // 1) Hero GSAP Entrance Choreography (can drops/leaps in with 360° spin + text staggers)
+  // 1) Hero GSAP Entrance Choreography (full tin drops/leaps in cleanly with zero clipping)
   const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } });
   heroTl
     .fromTo('#detail-bg', { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: 0.9 }, 0)
@@ -510,8 +518,8 @@ function init3DCanAndGSAP() {
     const nx = (e.clientX / window.innerWidth - 0.5) * 2;
     const ny = (e.clientY / window.innerHeight - 0.5) * 2;
     gsap.to(rig, {
-      tiltX: ny * 0.16,
-      tiltZ: THREE.MathUtils.degToRad(-variant.baseTilt) + nx * -0.09,
+      tiltX: ny * 0.14,
+      tiltZOffset: nx * -0.07,
       duration: 0.45,
       ease: 'power2.out',
     });
@@ -536,7 +544,6 @@ function init3DCanAndGSAP() {
   });
   flipBtn?.addEventListener('click', toggleBackLabel);
   document.getElementById('detail-nutri-flip-btn')?.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     if (!detailState.showingBack) toggleBackLabel();
   });
 
@@ -577,24 +584,66 @@ function init3DCanAndGSAP() {
     );
   });
 
-  // Gentle scroll-linked rotation on watermark & 3D can
-  ScrollTrigger.create({
-    trigger: '#detail-main',
-    start: 'top top',
-    end: 'bottom bottom',
-    scrub: true,
-    onUpdate: (self) => {
-      rig.scrollRotY = self.progress * Math.PI * 1.15;
+  // 5) GSAP ScrollTrigger Zig-Zag Can Choreography (Hero Right -> Down-Left -> Down-Right -> Center)
+  const flowTl = gsap.timeline({
+    scrollTrigger: {
+      trigger: '#detail-main',
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: 0.75,
     },
   });
 
+  flowTl
+    // Sweep Down-Left into Tasting & Sensory Architecture section
+    .to(rig, {
+      normX: -0.52,
+      offsetY: -0.14,
+      scrollRotY: Math.PI * 0.78,
+      scrollRotZ: 0.16,
+      scrollScale: 0.94,
+      duration: 1.0,
+      ease: 'sine.inOut',
+    })
+    // Sweep Down-Right into Craft Specs & Back Nutrition section
+    .to(rig, {
+      normX: 0.52,
+      offsetY: -0.06,
+      scrollRotY: Math.PI * 1.15,
+      scrollRotZ: -0.15,
+      scrollScale: 0.94,
+      duration: 1.0,
+      ease: 'sine.inOut',
+    })
+    // Glide gracefully to Center-Top above Prev / Next Flavor Switcher
+    .to(rig, {
+      normX: 0.0,
+      offsetY: 0.42,
+      scrollRotY: Math.PI * 2.0,
+      scrollRotZ: 0.0,
+      scrollScale: 0.80,
+      duration: 0.75,
+      ease: 'power2.out',
+    });
+
   // 120fps WebGL render loop
+  const bgEl = document.getElementById('detail-bg');
   gsap.ticker.add(() => {
-    canGroup.position.set(0, rig.entryY + Math.sin(rig.floatPhase) * 0.08, 0);
-    canGroup.scale.setScalar(rig.entryScale * 1.18);
+    const isDesktop = window.innerWidth > 960;
+    const xSpread = isDesktop ? 1.0 : 0.16;
+    const worldX = rig.normX * xSpread * halfViewW;
+    const floatY = Math.sin(rig.floatPhase) * 0.075;
+
+    if (bgEl) {
+      const gx = (50 + rig.normX * 36 * xSpread).toFixed(1);
+      bgEl.style.background = `radial-gradient(circle at ${gx}% 46%, ${variant.bgCenter} 0%, ${variant.bgEdge} 54%, #09090d 100%)`;
+    }
+
+    canGroup.position.set(worldX, rig.entryY + rig.offsetY + floatY, 0);
+    canGroup.scale.setScalar(rig.entryScale * rig.scrollScale);
     canGroup.rotation.y = rig.entryRotY + rig.baseRotY + rig.dragRotY + rig.scrollRotY;
     canGroup.rotation.x = rig.tiltX;
-    canGroup.rotation.z = rig.tiltZ;
+    canGroup.rotation.z = rig.scrollRotZ + rig.tiltZOffset;
     renderer.render(scene, camera);
   });
 }

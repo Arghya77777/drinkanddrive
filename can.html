@@ -15,6 +15,7 @@
   <body class="detail-body">
     <div id="detail-bg" class="detail-bg" aria-hidden="true"></div>
     <div id="detail-watermark" class="detail-watermark" aria-hidden="true">SOLIS</div>
+    <canvas id="detail-can-canvas" class="detail-can-canvas-fixed" aria-label="Interactive 3D SOLIS Can"></canvas>
 
     <header class="detail-hud">
       <a href="./index.html#lineup-scroll" class="detail-back-link">
@@ -91,14 +92,13 @@
 
           <div class="detail-stage-col" id="detail-stage-col">
             <img id="detail-prop-bg" class="detail-prop detail-prop-bg" src="" alt="" />
-            <canvas id="detail-can-canvas" class="detail-can-canvas" aria-label="Interactive 3D SOLIS Can"></canvas>
             <img id="detail-prop-fg" class="detail-prop detail-prop-fg" src="" alt="" />
           </div>
         </div>
       </section>
 
-      <!-- SECTION 2: TASTING NOTES & SENSORY INTENSITY -->
-      <section class="detail-section" id="detail-tasting-section">
+      <!-- SECTION 2: TASTING NOTES & SENSORY INTENSITY (CAN FLOWS DOWN-LEFT) -->
+      <section class="detail-section detail-zigzag-right" id="detail-tasting-section">
         <div class="detail-section-header">
           <span class="lineup-kicker">TASTING &amp; SENSORY ARCHITECTURE</span>
           <h2 class="detail-section-title">Every botanical layer.</h2>
@@ -139,8 +139,8 @@
         </div>
       </section>
 
-      <!-- SECTION 3: CRAFT SPECS & NUTRITION FACTS -->
-      <section class="detail-section" id="detail-specs-section">
+      <!-- SECTION 3: CRAFT SPECS & NUTRITION FACTS (CAN FLOWS DOWN-RIGHT) -->
+      <section class="detail-section detail-zigzag-left" id="detail-specs-section">
         <div class="detail-specs-grid">
           <div class="detail-card gs-reveal">
             <span class="detail-card-kicker">CRAFT SPECIFICATIONS</span>

@@ -1190,10 +1190,14 @@ img {
 
 .detail-main {
   position: relative;
-  z-index: 4;
   max-width: 1320px;
   margin: 0 auto;
   padding: 96px clamp(20px, 5vw, 64px) 96px;
+}
+
+.detail-copy-col {
+  position: relative;
+  z-index: 5;
 }
 
 .detail-hero {
@@ -1354,6 +1358,16 @@ img {
   color: rgba(255, 255, 255, 0.58);
 }
 
+.detail-can-canvas-fixed {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 3;
+  pointer-events: none;
+}
+
 .detail-stage-col {
   position: relative;
   height: clamp(460px, 68vh, 660px);
@@ -1366,14 +1380,6 @@ img {
 
 .detail-stage-col:active {
   cursor: grabbing;
-}
-
-.detail-can-canvas {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: block;
-  z-index: 3;
 }
 
 .detail-prop {
@@ -1398,7 +1404,21 @@ img {
 }
 
 .detail-section {
-  margin-top: 72px;
+  position: relative;
+  z-index: 5;
+  margin-top: 120px;
+}
+
+.detail-zigzag-right {
+  padding-left: clamp(320px, 39%, 540px);
+}
+
+.detail-zigzag-left {
+  padding-right: clamp(320px, 39%, 540px);
+}
+
+.detail-pager-section {
+  padding-top: 260px;
 }
 
 .detail-section-header {
@@ -1414,13 +1434,13 @@ img {
 .detail-tasting-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 14px;
 }
 
 .detail-card {
-  padding: 26px;
+  padding: 22px;
   border-radius: 22px;
-  background: rgba(12, 12, 18, 0.62);
+  background: rgba(12, 12, 18, 0.74);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -1493,7 +1513,7 @@ img {
 
 .detail-specs-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 18px;
 }
 
@@ -1639,6 +1659,17 @@ img {
 @media (max-width: 960px) {
   .detail-nav-pills {
     display: none;
+  }
+  .detail-zigzag-right,
+  .detail-zigzag-left {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .detail-pager-section {
+    padding-top: 24px;
+  }
+  .detail-can-canvas-fixed {
+    opacity: 0.92;
   }
   .detail-hero-grid,
   .detail-tasting-grid,
