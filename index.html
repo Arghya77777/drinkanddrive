@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SOLIS — Sparkling Botanical Soda | 3D Circular Wheel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Minimal Fast Preloader -->
+    <div id="preloader" class="preloader" aria-hidden="true">
+      <div class="preloader-inner">
+        <div class="preloader-brand">SOLIS</div>
+        <div class="preloader-sub">LOADING 3D CIRCULAR CAROUSEL</div>
+        <div class="preloader-bar-wrap">
+          <div id="preloader-bar" class="preloader-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fixed Bloom-Style Top HUD -->
+    <header class="top-hud" id="top-hud">
+      <div class="hud-left" id="hud-category">SPARKLING CITRUS</div>
+
+      <div class="hud-center-pill" id="hud-dots-pill" aria-label="Flavor Navigation">
+        <span class="pill-star" aria-hidden="true">✳</span>
+        <div class="pill-dots" id="pill-dots"></div>
+      </div>
+
+      <div class="hud-right">
+        <a href="#lineup-scroll" class="hud-link">All 6 Cans</a>
+        <a href="#pack-builder" class="hud-link">12-Pack</a>
+        <button id="open-cart-btn" class="hud-cart-btn" type="button">
+          <span>Box</span>
+          <span id="cart-count-badge" class="hud-cart-badge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- PINNED CIRCULAR WHEEL FLAVOR CAROUSEL (100vh pinned across 6 flavors) -->
+      <section id="wheel-showcase" class="wheel-showcase">
+        <div class="wheel-sticky" id="wheel-sticky">
+          <!-- Smoothly crossfading vibrant flavor color backdrops (z-index: 0) -->
+          <div class="wheel-bg-stack" id="wheel-bg-stack"></div>
+
+          <!-- Center Soft Glow (z-index: 1) -->
+          <div class="stage-center-glow"></div>
+
+          <!-- Per-Flavor Background/Midground Fruits + Sparkles (z-index: 3, behind 3D cans) -->
+          <div class="wheel-layers-bg" id="wheel-layers-bg"></div>
+
+          <!-- Shared 120fps WebGL 3D Cans on the Circular Wheel (z-index: 5) -->
+          <canvas id="can-3d-canvas" class="can-3d-canvas" aria-hidden="true"></canvas>
+
+          <!-- Foreground Pre-Blurred DoF Corner Fruits (z-index: 7, in front of 3D cans) -->
+          <div class="wheel-layers-fg" id="wheel-layers-fg"></div>
+
+          <!-- Bottom Bloom-Style Info + Circular Prev/Next Controls (z-index: 10) -->
+          <div class="stage-bottom-bar wheel-bottom-bar">
+            <div class="stage-info" id="wheel-info">
+              <div class="stage-index" id="wheel-index">01 / 06</div>
+              <h2 class="stage-title" id="wheel-title">Blood<br />Orange</h2>
+              <div class="stage-sub-row">
+                <p class="stage-stat-line" id="wheel-stat">4g sugar. Cold-pressed yuzu. 330ml.</p>
+                <button class="stage-add-btn" id="wheel-add-btn" type="button">
+                  + Add Tin ($3.50)
+                </button>
+              </div>
+            </div>
+
+            <div class="wheel-nav-controls">
+              <button id="prev-flavor-btn" class="next-flavor-btn prev-flavor-btn" type="button" aria-label="Previous flavor">
+                <span class="next-circle" aria-hidden="true">←</span>
+                <span>Prev</span>
+              </button>
+              <button id="next-flavor-btn" class="next-flavor-btn" type="button" aria-label="Next flavor">
+                <span class="next-circle" aria-hidden="true">→</span>
+                <span id="next-flavor-label">Next flavor</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7: 120FPS GPU IMAGE-BASED LINEUP & POUR REVEAL -->
+      <section id="lineup-scroll" class="lineup-section">
+        <div class="lineup-sticky" id="lineup-sticky">
+          <div class="lineup-header">
+            <span class="lineup-kicker">120FPS LINEUP & POUR SEQUENCE</span>
+            <h2 class="lineup-title">Six bold tins. One cold pour.</h2>
+          </div>
+
+          <div class="lineup-cans-stage" id="lineup-cans-stage"></div>
+
+          <div class="pour-reveal-layer" id="pour-reveal-layer">
+            <img
+              src="./assets/images/craft-pour-hero.jpg"
+              alt="SOLIS Sparkling Craft Soda Pour"
+              class="pour-reveal-img"
+              id="pour-reveal-img"
+              decoding="async"
+            />
+            <div class="pour-reveal-scrim"></div>
+            <div class="pour-reveal-copy">
+              <span class="lineup-kicker">5.0 VOLUMES MICRO-CARBONATION</span>
+              <h3>Cold-pressed fruit.<br />Zero shortcuts.</h3>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 8: BUILD YOUR 12-PACK -->
+      <section id="pack-builder" class="builder-section">
+        <div class="builder-container">
+          <div class="builder-header">
+            <div>
+              <span class="lineup-kicker">MIX & MATCH CASE</span>
+              <h2 class="builder-title">Build your 12-pack.</h2>
+            </div>
+            <div class="preset-buttons">
+              <button class="preset-btn" data-preset="balanced" type="button">2 of Each (12)</button>
+              <button class="preset-btn" data-preset="citrus" type="button">Citrus & Heat</button>
+              <button class="preset-btn" data-preset="berries" type="button">Berry Reserve</button>
+              <button class="preset-btn" data-preset="clear" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div class="builder-grid">
+            <div class="builder-catalog" id="builder-catalog"></div>
+
+            <aside class="builder-tray-panel">
+              <div class="tray-header">
+                <div>
+                  <span class="tray-kicker">YOUR TASTING CASE</span>
+                  <h3 id="tray-count-title">0 / 12 Cans Selected</h3>
+                </div>
+                <span class="tray-discount-pill">15% Off Full Case</span>
+              </div>
+
+              <div class="tray-slots" id="tray-slots"></div>
+
+              <div class="tray-summary">
+                <div class="summary-line">
+                  <span>Progress</span>
+                  <strong id="tray-progress-pct">0%</strong>
+                </div>
+                <div class="summary-line">
+                  <span>Case Total</span>
+                  <strong id="tray-total-price">$0.00</strong>
+                </div>
+              </div>
+
+              <button id="add-case-to-cart-btn" class="btn-solid-white btn-full" type="button" disabled>
+                Add Custom Case to Box
+              </button>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>SOLIS Botanical Craft Soda • Real 3D Circular Wheel</span>
+      <span>120fps WebGL + GSAP Scroll Experience</span>
+    </footer>
+
+    <!-- Slide-Over Tasting Box Drawer -->
+    <div id="cart-backdrop" class="cart-backdrop" hidden></div>
+    <aside id="cart-drawer" class="cart-drawer" aria-label="Tasting Box Cart" hidden>
+      <div class="cart-drawer-header">
+        <div>
+          <span class="tray-kicker">YOUR ORDER</span>
+          <h3>Tasting Box</h3>
+        </div>
+        <button id="close-cart-btn" class="icon-close-btn" type="button" aria-label="Close Cart">✕</button>
+      </div>
+
+      <div id="cart-items-list" class="cart-items-list"></div>
+
+      <div class="cart-drawer-footer">
+        <div class="summary-line">
+          <span>Subtotal</span>
+          <strong id="cart-subtotal">$0.00</strong>
+        </div>
+        <button id="checkout-btn" class="btn-solid-white btn-full" type="button">
+          Complete Order
+        </button>
+      </div>
+    </aside>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

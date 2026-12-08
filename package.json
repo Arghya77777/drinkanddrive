@@ -1,0 +1,11 @@
+{
+  "name": "solis-soda",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SOLIS Craft Botanical Soda — GSAP Image-Based Scroll Experience",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  }
+}
