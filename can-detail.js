@@ -381,6 +381,8 @@ function init3DCanAndGSAP() {
   if (!canvas || !stageCol || !gsap || !ScrollTrigger) return;
 
   gsap.registerPlugin(ScrollTrigger);
+  gsap.config({ force3D: true });
+  gsap.ticker.lagSmoothing(0);
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -476,31 +478,31 @@ function init3DCanAndGSAP() {
     floatPhase: 0,
   };
 
-  // 1) Hero GSAP Entrance Choreography (full tin drops/leaps in cleanly with zero clipping)
-  const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } });
+  // 1) Hero GSAP Entrance Choreography (unhurried 120fps drop & 360° spin so motion feels weighted)
+  const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
   heroTl
-    .fromTo('#detail-bg', { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: 0.9 }, 0)
-    .fromTo('#detail-watermark', { x: -70, opacity: 0 }, { x: 0, opacity: 0.07, duration: 1.0 }, 0)
+    .fromTo('#detail-bg', { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 1.45 }, 0)
+    .fromTo('#detail-watermark', { x: -80, opacity: 0 }, { x: 0, opacity: 0.055, duration: 1.65 }, 0)
     .fromTo(
       '.detail-copy-col > *',
-      { y: 26, opacity: 0 },
-      { y: 0, opacity: 1, stagger: 0.06, duration: 0.65 },
-      0.08
+      { y: 30, opacity: 0 },
+      { y: 0, opacity: 1, stagger: 0.09, duration: 1.05 },
+      0.12
     )
     .fromTo(
       '.detail-prop',
-      { scale: 0.4, opacity: 0, rotation: -24 },
-      { scale: 1, opacity: 1, rotation: 0, stagger: 0.1, duration: 0.85, ease: 'back.out(1.4)' },
-      0.16
+      { scale: 0.45, opacity: 0, rotation: -24 },
+      { scale: 1, opacity: 1, rotation: 0, stagger: 0.16, duration: 1.35, ease: 'back.out(1.25)' },
+      0.24
     )
-    .to(rig, { entryY: 0, entryRotY: 0, entryScale: 1, duration: 1.15, ease: 'elastic.out(1, 0.72)' }, 0.05);
+    .to(rig, { entryY: 0, entryRotY: 0, entryScale: 1, duration: 1.9, ease: 'power3.out' }, 0.08);
 
-  // Continuous subtle zero-gravity levitation wave on can & fruits
-  gsap.to(rig, { floatPhase: Math.PI * 2, duration: 5.5, repeat: -1, ease: 'none' });
-  gsap.to('#detail-prop-fg', { y: -12, rotation: 6, duration: 3.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-  gsap.to('#detail-prop-bg', { y: 10, rotation: -8, duration: 3.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  // Continuous slow zero-gravity levitation wave on can & fruits
+  gsap.to(rig, { floatPhase: Math.PI * 2, duration: 7.5, repeat: -1, ease: 'none' });
+  gsap.to('#detail-prop-fg', { y: -12, rotation: 6, duration: 4.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  gsap.to('#detail-prop-bg', { y: 10, rotation: -8, duration: 5.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
 
-  // 2) Drag-to-rotate 3D can with GSAP inertia settle
+  // 2) Drag-to-rotate 3D can with weighted GSAP inertia settle
   let dragging = false;
   let lastX = 0;
   stageCol.addEventListener('pointerdown', (e) => {
@@ -512,7 +514,7 @@ function init3DCanAndGSAP() {
     if (dragging) {
       const dx = e.clientX - lastX;
       lastX = e.clientX;
-      gsap.to(rig, { dragRotY: rig.dragRotY + dx * 0.015, duration: 0.2, ease: 'power2.out', overwrite: 'auto' });
+      gsap.to(rig, { dragRotY: rig.dragRotY + dx * 0.014, duration: 0.42, ease: 'power2.out', overwrite: 'auto' });
       return;
     }
     const nx = (e.clientX / window.innerWidth - 0.5) * 2;
@@ -520,7 +522,7 @@ function init3DCanAndGSAP() {
     gsap.to(rig, {
       tiltX: ny * 0.14,
       tiltZOffset: nx * -0.07,
-      duration: 0.45,
+      duration: 0.72,
       ease: 'power2.out',
     });
   });
@@ -528,19 +530,19 @@ function init3DCanAndGSAP() {
     dragging = false;
   });
 
-  // 3) Button actions: 360° Spin & Flip Front/Back Nutrition Label
+  // 3) Button actions: Slow Cinematic 360° Spin & Flip Front/Back Nutrition Label
   const flipBtn = document.getElementById('detail-flip-btn');
   const toggleBackLabel = () => {
     detailState.showingBack = !detailState.showingBack;
     const target = detailState.showingBack ? Math.PI : 0;
-    gsap.to(rig, { baseRotY: target, dragRotY: 0, duration: 0.9, ease: 'power3.inOut' });
+    gsap.to(rig, { baseRotY: target, dragRotY: 0, duration: 1.45, ease: 'power3.inOut' });
     if (flipBtn) {
       flipBtn.textContent = detailState.showingBack ? '⇄ Return to Front Artwork' : '⇄ Inspect Back Nutrition Label';
     }
   };
 
   document.getElementById('detail-spin-btn')?.addEventListener('click', () => {
-    gsap.to(rig, { baseRotY: rig.baseRotY + Math.PI * 2, duration: 1.05, ease: 'power3.inOut' });
+    gsap.to(rig, { baseRotY: rig.baseRotY + Math.PI * 2, duration: 1.65, ease: 'power2.inOut' });
   });
   flipBtn?.addEventListener('click', toggleBackLabel);
   document.getElementById('detail-nutri-flip-btn')?.addEventListener('click', () => {
@@ -551,11 +553,11 @@ function init3DCanAndGSAP() {
   gsap.utils.toArray('.gs-reveal').forEach((card) => {
     gsap.fromTo(
       card,
-      { y: 34, opacity: 0 },
+      { y: 38, opacity: 0 },
       {
         y: 0,
         opacity: 1,
-        duration: 0.65,
+        duration: 1.0,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: card,
@@ -573,7 +575,7 @@ function init3DCanAndGSAP() {
       { scaleX: 0 },
       {
         scaleX: pct,
-        duration: 0.9,
+        duration: 1.4,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: bar,
@@ -584,13 +586,13 @@ function init3DCanAndGSAP() {
     );
   });
 
-  // 5) GSAP ScrollTrigger Zig-Zag Can Choreography (Hero Right -> Down-Left -> Down-Right -> Center)
+  // 5) GSAP ScrollTrigger Zig-Zag Can Choreography (slow weighted 120fps inertia)
   const flowTl = gsap.timeline({
     scrollTrigger: {
       trigger: '#detail-main',
       start: 'top top',
       end: 'bottom bottom',
-      scrub: 0.75,
+      scrub: 1.8,
     },
   });
 

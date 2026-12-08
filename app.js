@@ -461,9 +461,9 @@ function renderLineupCans() {
         window.gsap.to(spinner, {
           y: -26,
           scale: 1.14,
-          rotationY: 200,
-          duration: 0.42,
-          ease: 'power3.in',
+          rotationY: 220,
+          duration: 0.58,
+          ease: 'power3.inOut',
           onComplete: () => {
             window.location.href = targetUrl;
           },
@@ -475,12 +475,12 @@ function renderLineupCans() {
 
     wrap.addEventListener('pointerenter', () => {
       if (window.gsap) {
-        window.gsap.to(spinner, { y: -14, scale: 1.07, rotationY: 16, duration: 0.32, ease: 'power2.out' });
+        window.gsap.to(spinner, { y: -14, scale: 1.07, rotationY: 16, duration: 0.55, ease: 'power3.out' });
       }
     });
     wrap.addEventListener('pointerleave', () => {
       if (window.gsap) {
-        window.gsap.to(spinner, { y: 0, scale: 1, rotationY: 0, duration: 0.35, ease: 'power2.out' });
+        window.gsap.to(spinner, { y: 0, scale: 1, rotationY: 0, duration: 0.62, ease: 'power3.out' });
       }
     });
     wrap.addEventListener('click', openDetailPage);
@@ -539,14 +539,14 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
   // Opening burst factor for Flavor 01 (0 -> 1 on load)
   const introState = { burst: 0, spinOffset: -Math.PI * 2 };
 
-  // Pinned Circular Wheel ScrollTrigger across all 6 flavors
-  const wheelObj = { progress: 0 };
+  // Pinned Circular Wheel ScrollTrigger across all 6 flavors (slow cinematic 120fps scrub)
+  const wheelObj = { progress: 0, smoothProgress: 0 };
   wheelScrollTrigger = ScrollTrigger.create({
     trigger: '#wheel-showcase',
     start: 'top top',
-    end: () => `+=${window.innerHeight * (VARIANTS.length - 1)}`,
+    end: () => `+=${Math.round(window.innerHeight * (VARIANTS.length - 1) * 1.4)}`,
     pin: true,
-    scrub: true,
+    scrub: 1.5,
     onUpdate: (self) => {
       wheelObj.progress = self.progress * (VARIANTS.length - 1);
       state.wheelProgress = wheelObj.progress;
@@ -581,11 +581,15 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
 
   // Single 120fps frame ticker updating circular wheel cans, background crossfade, and radial behind-can fruits
   gsap.ticker.add(() => {
-    const lerp = 0.14;
-    curMouseX += (targetMouseX - curMouseX) * lerp;
-    curMouseY += (targetMouseY - curMouseY) * lerp;
+    const dt = Math.min(0.05, gsap.ticker.deltaRatio() / 120);
+    const smoothLerp = 1 - Math.exp(-5.5 * dt);
+    const mouseLerp = 1 - Math.exp(-4.2 * dt);
 
-    const p = state.wheelProgress;
+    curMouseX += (targetMouseX - curMouseX) * mouseLerp;
+    curMouseY += (targetMouseY - curMouseY) * mouseLerp;
+    wheelObj.smoothProgress += (state.wheelProgress - wheelObj.smoothProgress) * smoothLerp;
+
+    const p = wheelObj.smoothProgress;
     const winW = window.innerWidth;
     const winH = window.innerHeight;
 
@@ -694,15 +698,15 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
     }
   });
 
-  // SECTION 7: 120fps Lineup Fan-Out
+  // SECTION 7: 120fps Lineup Fan-Out (leisurely staggered glide)
   const lineupCans = Array.from(document.querySelectorAll('.lineup-can-item'));
   const lineupTl = gsap.timeline({
     scrollTrigger: {
       trigger: '#lineup-scroll',
       start: 'top top',
-      end: '+=100%',
+      end: '+=170%',
       pin: true,
-      scrub: true,
+      scrub: 1.45,
     },
   });
 
@@ -727,9 +731,9 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
         rotation: norm * 11,
         opacity: 1,
         ease: 'power2.out',
-        duration: 1,
+        duration: 1.4,
       },
-      0
+      i * 0.08
     );
   });
 
@@ -740,7 +744,7 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
   const stage0Entrance = gsap.timeline({ paused: true });
   stage0Entrance.to(
     introState,
-    { burst: 1, spinOffset: 0, duration: 1.05, ease: 'power3.out' },
+    { burst: 1, spinOffset: 0, duration: 1.85, ease: 'power3.out' },
     0
   );
   return stage0Entrance;
@@ -1286,16 +1290,16 @@ function initSplashSection(gsap, ScrollTrigger) {
     state.splashIdx = nextIdx;
     updateSplashUI(nextIdx);
 
-    // Trigger snappy splash bounce & text slide
+    // Trigger smooth liquid splash bounce & text slide
     gsap.fromTo(
       '#splash-text-block > *',
-      { y: 18, opacity: 0.25 },
-      { y: 0, opacity: 1, stagger: 0.05, duration: 0.45, ease: 'power3.out' }
+      { y: 22, opacity: 0.2 },
+      { y: 0, opacity: 1, stagger: 0.08, duration: 0.85, ease: 'power3.out' }
     );
     gsap.fromTo(
       splashState,
       { burstOverride: -0.65 },
-      { burstOverride: 0, duration: 0.75, ease: 'elastic.out(1, 0.55)' }
+      { burstOverride: 0, duration: 1.35, ease: 'elastic.out(1, 0.48)' }
     );
   }
 
@@ -1308,12 +1312,13 @@ function initSplashSection(gsap, ScrollTrigger) {
 
   updateSplashUI(state.splashIdx);
 
+  let smoothSplashP = 0;
   const splashST = ScrollTrigger.create({
     trigger: '#splash-section',
     start: 'top top',
-    end: '+=160%',
+    end: '+=240%',
     pin: true,
-    scrub: true,
+    scrub: 1.6,
     onUpdate: (self) => {
       splashState.scrollProgress = self.progress;
     },
@@ -1336,7 +1341,9 @@ function initSplashSection(gsap, ScrollTrigger) {
     const winH = window.innerHeight;
     if (sy < splashST.start - winH - 40 || sy > splashST.end + winH + 40) return;
 
-    const p = splashState.scrollProgress;
+    const dt = Math.min(0.05, gsap.ticker.deltaRatio() / 120);
+    smoothSplashP += (splashState.scrollProgress - smoothSplashP) * (1 - Math.exp(-5.0 * dt));
+    const p = smoothSplashP;
     // Eruption curve: starts calm pool at p=0, plunges can p=0..0.3, erupts crown p=0.2..0.85
     const plunge = Math.min(1, p / 0.3);
     const eruptRaw = Math.max(0, Math.min(1, (p - 0.18) / 0.65));

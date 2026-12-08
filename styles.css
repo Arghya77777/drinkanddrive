@@ -498,7 +498,8 @@ img {
 .lineup-cans-stage {
   position: relative;
   width: min(1160px, 94vw);
-  height: 64vh;
+  height: 60vh;
+  margin-top: 76px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -611,10 +612,10 @@ img {
 
 .splash-text-block {
   position: absolute;
-  left: clamp(28px, 11vw, 150px);
+  left: clamp(24px, 6.5vw, 96px);
   top: 46%;
   transform: translateY(-50%);
-  max-width: 460px;
+  max-width: 410px;
   text-shadow: 0 6px 28px rgba(0, 0, 0, 0.35);
 }
 
@@ -1115,15 +1116,15 @@ img {
 
 .detail-watermark {
   position: fixed;
-  top: 22vh;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   font-weight: 800;
-  font-size: clamp(7rem, 22vw, 19rem);
+  font-size: clamp(7rem, 21vw, 18rem);
   letter-spacing: -0.04em;
   white-space: nowrap;
   color: #ffffff;
-  opacity: 0.07;
+  opacity: 0.055;
   pointer-events: none;
   z-index: 1;
 }
@@ -1190,9 +1191,9 @@ img {
 
 .detail-main {
   position: relative;
-  max-width: 1320px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 96px clamp(20px, 5vw, 64px) 96px;
+  padding: 92px clamp(20px, 5vw, 64px) 72px;
 }
 
 .detail-copy-col {
@@ -1201,7 +1202,7 @@ img {
 }
 
 .detail-hero {
-  min-height: calc(100vh - 110px);
+  min-height: calc(100vh - 96px);
   display: flex;
   align-items: center;
 }
@@ -1370,7 +1371,7 @@ img {
 
 .detail-stage-col {
   position: relative;
-  height: clamp(460px, 68vh, 660px);
+  height: clamp(500px, 74vh, 720px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1389,40 +1390,58 @@ img {
 }
 
 .detail-prop-bg {
-  width: clamp(160px, 18vw, 240px);
-  top: 8%;
-  left: 6%;
-  z-index: 1;
-  opacity: 0.78;
+  width: clamp(160px, 18vw, 230px);
+  top: 9%;
+  left: 4%;
+  z-index: 2;
+  opacity: 0.72;
 }
 
 .detail-prop-fg {
-  width: clamp(140px, 16vw, 220px);
-  bottom: 10%;
-  right: 4%;
+  width: clamp(140px, 16vw, 210px);
+  bottom: 9%;
+  right: 2%;
   z-index: 4;
 }
 
 .detail-section {
   position: relative;
   z-index: 5;
-  margin-top: 120px;
+  margin-top: 72px;
+  min-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .detail-zigzag-right {
-  padding-left: clamp(320px, 39%, 540px);
+  align-items: flex-end;
+}
+
+.detail-zigzag-right .detail-section-header,
+.detail-zigzag-right .detail-tasting-grid,
+.detail-zigzag-right .detail-sensory-wrap {
+  width: min(680px, 55vw);
 }
 
 .detail-zigzag-left {
-  padding-right: clamp(320px, 39%, 540px);
+  align-items: flex-start;
+}
+
+.detail-zigzag-left .detail-specs-grid {
+  width: min(680px, 55vw);
 }
 
 .detail-pager-section {
-  padding-top: 260px;
+  min-height: 76vh;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding-top: 290px;
+  padding-bottom: 40px;
 }
 
 .detail-section-header {
-  margin-bottom: 26px;
+  margin-bottom: 22px;
 }
 
 .detail-section-title {
@@ -1433,8 +1452,12 @@ img {
 
 .detail-tasting-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.detail-tasting-grid > :last-child {
+  grid-column: span 2;
 }
 
 .detail-card {
@@ -1660,16 +1683,23 @@ img {
   .detail-nav-pills {
     display: none;
   }
-  .detail-zigzag-right,
-  .detail-zigzag-left {
-    padding-left: 0;
-    padding-right: 0;
+  .detail-section {
+    min-height: auto;
+    margin-top: 56px;
+    align-items: stretch;
+  }
+  .detail-zigzag-right .detail-section-header,
+  .detail-zigzag-right .detail-tasting-grid,
+  .detail-zigzag-right .detail-sensory-wrap,
+  .detail-zigzag-left .detail-specs-grid {
+    width: 100%;
   }
   .detail-pager-section {
-    padding-top: 24px;
+    min-height: auto;
+    padding-top: 32px;
   }
   .detail-can-canvas-fixed {
-    opacity: 0.92;
+    opacity: 0.55;
   }
   .detail-hero-grid,
   .detail-tasting-grid,
@@ -1677,6 +1707,9 @@ img {
   .detail-specs-grid,
   .detail-pager-grid {
     grid-template-columns: 1fr;
+  }
+  .detail-tasting-grid > :last-child {
+    grid-column: auto;
   }
   .detail-stats-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
