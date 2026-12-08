@@ -38,29 +38,21 @@ const SPARKLE_LAYOUT = [
 
 const loadedImgMap = new Map();
 
-const POUR_FRAME_COUNT = 48;
-const pourBitmaps = new Array(POUR_FRAME_COUNT).fill(null);
-
-function pourFrameUrl(i) {
-  return `./assets/pour-sequence/pour-${String(i + 1).padStart(3, '0')}.jpg`;
-}
-
 function preloadAllAssets() {
   const urls = [];
   VARIANTS.forEach((v) => {
     urls.push(v.canImage, v.canBackImage, v.propImage, v.propBlurImage);
   });
+  urls.push(
+    './assets/pour-hd/pour-empty.jpg',
+    './assets/pour-hd/pour-full.jpg',
+    './assets/pour-hd/pour-stream.png'
+  );
 
   const bar = document.getElementById('preloader-bar');
-  const totalJobs = urls.length + POUR_FRAME_COUNT;
   let done = 0;
 
-  const markDone = () => {
-    done++;
-    if (bar) bar.style.width = `${Math.round((done / totalJobs) * 100)}%`;
-  };
-
-  const imgJobs = urls.map(
+  const jobs = urls.map(
     (src) =>
       new Promise((resolve) => {
         const img = new Image();
@@ -68,7 +60,8 @@ function preloadAllAssets() {
         img.src = src;
         const finish = () => {
           loadedImgMap.set(src, img);
-          markDone();
+          done++;
+          if (bar) bar.style.width = `${Math.round((done / urls.length) * 100)}%`;
           resolve();
         };
         img.onload = () => {
@@ -79,31 +72,9 @@ function preloadAllAssets() {
       })
   );
 
-  const pourJobs = Array.from({ length: POUR_FRAME_COUNT }, (_, idx) => {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = pourFrameUrl(idx);
-      img.onload = async () => {
-        try {
-          pourBitmaps[idx] =
-            typeof createImageBitmap === 'function' ? await createImageBitmap(img) : img;
-        } catch {
-          pourBitmaps[idx] = img;
-        }
-        markDone();
-        resolve();
-      };
-      img.onerror = () => {
-        markDone();
-        resolve();
-      };
-    });
-  });
-
   return Promise.race([
-    Promise.all([...imgJobs, ...pourJobs]),
-    new Promise((r) => setTimeout(r, 4000)),
+    Promise.all(jobs),
+    new Promise((r) => setTimeout(r, 3000)),
   ]);
 }
 
@@ -728,81 +699,76 @@ function init120FpsWheelGSAP(threeEngine, wheelDOM) {
 }
 
 // ------------------------------------------------------------
-// 4B. 120FPS PHOTOREALISTIC CAN-TO-GLASS POUR SEQUENCE SCRUBBER
+// 4B. 120FPS PURE-GPU PHOTOREALISTIC CAN-TO-GLASS POUR TIMELINE
 // ------------------------------------------------------------
-function initCanPourEngine(gsap, ScrollTrigger) {
-  const canvas = document.getElementById('pour-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
-
+function initCanPourEngine(gsap) {
+  const canWrap = document.getElementById('pour-can-wrap');
+  const fullImg = document.getElementById('pour-full-img');
+  const streamImg = document.getElementById('pour-stream-img');
   const mlLabel = document.getElementById('pour-ml-label');
   const meterFill = document.getElementById('pour-meter-fill');
-  let cw = 0;
-  let ch = 0;
+  if (!canWrap || !fullImg || !streamImg) return;
 
-  function drawBitmap(bmp, alpha = 1) {
-    if (!bmp || !cw || !ch) return;
-    const iw = bmp.width || bmp.naturalWidth;
-    const ih = bmp.height || bmp.naturalHeight;
-    if (!iw || !ih) return;
+  // Pivot top-left aluminum lip right at stream origin (xPercent: -28, yPercent: -5)
+  gsap.set(canWrap, { xPercent: -28, yPercent: -5 });
 
-    const canvasRatio = cw / ch;
-    const scale = canvasRatio >= 1.25 ? Math.max(cw / iw, ch / ih) : Math.min(cw / iw, ch / ih);
-    const drawW = iw * scale;
-    const drawH = ih * scale;
-    const dx = (cw - drawW) * 0.5;
-    const dy = (ch - drawH) * 0.5;
-
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(bmp, dx, dy, drawW, drawH);
-  }
-
-  function renderPourFrame(progress) {
-    if (!cw || !ch) return;
-    const floatIdx = Math.max(0, Math.min(POUR_FRAME_COUNT - 1, progress * (POUR_FRAME_COUNT - 1)));
-    const i0 = Math.floor(floatIdx);
-    const i1 = Math.min(POUR_FRAME_COUNT - 1, i0 + 1);
-    const frac = floatIdx - i0;
-
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#08080b';
-    ctx.fillRect(0, 0, cw, ch);
-
-    if (pourBitmaps[i0]) {
-      drawBitmap(pourBitmaps[i0], 1);
-    }
-    if (frac > 0.02 && i1 !== i0 && pourBitmaps[i1]) {
-      drawBitmap(pourBitmaps[i1], frac);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
-    const rect = canvas.parentElement.getBoundingClientRect();
-    cw = Math.max(1, Math.floor(rect.width * dpr));
-    ch = Math.max(1, Math.floor(rect.height * dpr));
-    canvas.width = cw;
-    canvas.height = ch;
-    renderPourFrame(state.pourProgress);
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  ScrollTrigger.create({
-    trigger: '#can-pour-section',
-    start: 'top top',
-    end: '+=200%',
-    pin: true,
-    scrub: true,
-    onUpdate: (self) => {
-      state.pourProgress = self.progress;
-      renderPourFrame(self.progress);
-      const fillPct = Math.min(1, Math.max(0, (self.progress - 0.16) / 0.68));
-      if (mlLabel) mlLabel.textContent = `${Math.round(fillPct * 330)} / 330 ML`;
-      if (meterFill) meterFill.style.transform = `scaleX(${fillPct.toFixed(4)})`;
+  const pourTl = gsap.timeline({
+    scrollTrigger: {
+      trigger: '#can-pour-section',
+      start: 'top top',
+      end: '+=180%',
+      pin: true,
+      scrub: true,
+      onUpdate: (self) => {
+        const fillPct = Math.min(1, Math.max(0, (self.progress - 0.16) / 0.68));
+        if (mlLabel) mlLabel.textContent = `${Math.round(fillPct * 330)} / 330 ML`;
+        if (meterFill) meterFill.style.transform = `scaleX(${fillPct.toFixed(4)})`;
+      },
     },
   });
+
+  // 0.00 -> 0.16: Tall 330ml SOLIS can glides in from right and tilts to pour lip
+  pourTl.fromTo(
+    canWrap,
+    { x: '20vw', y: '8vh', rotation: -6 },
+    { x: 0, y: 0, rotation: -106, duration: 0.16, ease: 'power2.inOut' },
+    0
+  );
+
+  // 0.13 -> 0.21: Sparkling stream extends from can opening down into crystal glass
+  pourTl.fromTo(
+    streamImg,
+    { clipPath: 'inset(37% 0% 63% 0%)' },
+    { clipPath: 'inset(37% 0% 47% 0%)', duration: 0.08, ease: 'none' },
+    0.13
+  );
+
+  // 0.16 -> 0.84: Can tilts slightly steeper while real amber soda rises in the glass
+  pourTl.to(
+    canWrap,
+    { rotation: -112, duration: 0.68, ease: 'none' },
+    0.16
+  );
+  pourTl.fromTo(
+    fullImg,
+    { clipPath: 'inset(86% 0% 0% 0%)' },
+    { clipPath: 'inset(55% 0% 0% 0%)', duration: 0.68, ease: 'power1.out' },
+    0.16
+  );
+
+  // 0.80 -> 0.88: Stream tapers off cleanly into glass
+  pourTl.to(
+    streamImg,
+    { clipPath: 'inset(53% 0% 47% 0%)', duration: 0.08, ease: 'none' },
+    0.8
+  );
+
+  // 0.84 -> 1.00: Can settles back upright beside the full glowing crystal tumbler
+  pourTl.to(
+    canWrap,
+    { x: '20vw', y: '8vh', rotation: -8, duration: 0.16, ease: 'power2.out' },
+    0.84
+  );
 }
 
 // ------------------------------------------------------------

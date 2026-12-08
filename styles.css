@@ -541,16 +541,54 @@ img {
   height: 100vh;
   min-height: 640px;
   overflow: hidden;
-  background: radial-gradient(circle at 58% 58%, #1d1310 0%, #08080b 72%);
+  background: #08080b;
 }
 
-.pour-canvas {
+.pour-stage-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 177.7778vh);
+  height: max(100vh, 56.25vw);
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pour-layer {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
-  z-index: 1;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.pour-full-img {
+  clip-path: inset(86% 0% 0% 0%);
+  will-change: clip-path;
+}
+
+.pour-stream-img {
+  clip-path: inset(37% 0% 63% 0%);
+  will-change: clip-path;
+}
+
+.pour-can-wrap {
+  position: absolute;
+  left: 46.1%;
+  top: 37.3%;
+  height: 52%;
+  aspect-ratio: 282 / 716;
+  transform-origin: 28% 5%;
+  will-change: transform;
+  z-index: 3;
+}
+
+.pour-can-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .pour-ui-overlay {

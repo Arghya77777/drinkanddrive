@@ -102,10 +102,17 @@
         </div>
       </section>
 
-      <!-- SECTION 8: PHOTOREALISTIC SCROLL-DRIVEN CAN-TO-GLASS POUR -->
+      <!-- SECTION 8: PHOTOREALISTIC 120FPS GPU CAN-TO-GLASS POUR -->
       <section id="can-pour-section" class="pour-section">
         <div class="pour-sticky" id="pour-sticky">
-          <canvas id="pour-canvas" class="pour-canvas" aria-hidden="true"></canvas>
+          <div class="pour-stage-frame" aria-hidden="true">
+            <img src="./assets/pour-hd/pour-empty.jpg" alt="" class="pour-layer pour-empty-img" />
+            <img src="./assets/pour-hd/pour-full.jpg" alt="" class="pour-layer pour-full-img" id="pour-full-img" />
+            <img src="./assets/pour-hd/pour-stream.png" alt="" class="pour-layer pour-stream-img" id="pour-stream-img" />
+            <div class="pour-can-wrap" id="pour-can-wrap">
+              <img src="./assets/cans/blood-orange-yuzu.png" alt="SOLIS Blood Orange Yuzu Can" class="pour-can-img" />
+            </div>
+          </div>
 
           <div class="pour-ui-overlay">
             <div class="pour-copy-col">
